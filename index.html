@@ -97,10 +97,18 @@
   #nameCount{font-size:12px;opacity:.7;margin-bottom:14px;font-variant-numeric:tabular-nums}
 
   /* Selected building panel: upgrade / recycle */
-  #selPanel{position:absolute;left:50%;transform:translateX(-50%);bottom:164px;z-index:7;pointer-events:auto;display:flex;align-items:center;gap:8px;background:rgba(6,22,38,.9);border:1px solid rgba(255,209,102,.6);border-radius:13px;padding:8px 10px;box-shadow:0 10px 28px rgba(0,0,0,.45);white-space:nowrap}
+  #selPanel{position:absolute;left:50%;transform:translateX(-50%);bottom:164px;max-width:94vw;flex-wrap:wrap;justify-content:center;z-index:7;pointer-events:auto;display:flex;align-items:center;gap:8px;background:rgba(6,22,38,.9);border:1px solid rgba(255,209,102,.6);border-radius:13px;padding:8px 10px;box-shadow:0 10px 28px rgba(0,0,0,.45);white-space:nowrap}
   #selName{font-weight:900;color:#ffd166;font-size:14px}
   #selPanel .btn{padding:8px 14px;font-size:13px}
   #recycleBtn{background:linear-gradient(180deg,#fecaca,#f87171);color:#450a0a}
+  #selStats{font-size:12.5px;opacity:.85;white-space:nowrap}
+  #hpBars{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+  .hpBar{position:absolute;width:64px;height:8px;transform:translate(-50%,-100%);background:rgba(6,22,38,.78);border:1px solid rgba(247,234,208,.65);border-radius:999px;overflow:hidden}
+  .hpBar .fill{height:100%;border-radius:999px;transition:width .15s ease}
+  .hpBar.lh{width:110px;height:11px}
+  .hpBar.low{animation:hpPulse .7s ease-in-out infinite alternate}
+  @keyframes hpPulse{from{box-shadow:0 0 0 rgba(248,113,113,0)}to{box-shadow:0 0 14px rgba(248,113,113,.95)}}
+  #hoverTip{position:fixed;z-index:8;pointer-events:none;background:rgba(6,22,38,.92);border:1px solid rgba(255,209,102,.7);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:800;color:#f7ead0;transform:translate(-50%,-160%);white-space:nowrap}
   #selClose{background:none;border:0;color:#f7ead0;font-size:16px;cursor:pointer;padding:2px 4px}
   /* Screens */
   .screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 38%,rgba(7,22,38,.18),rgba(4,14,26,.78) 78%);padding:24px}
@@ -158,9 +166,12 @@
       <div id="boardEmpty" class="hidden"></div>
     </div>
   </div>
-  <div id="selPanel" class="hidden"><span id="selName"></span><button class="btn" id="selUpgradeBtn" type="button"></button><button class="btn" id="recycleBtn" type="button"></button><button id="selClose" type="button" aria-label="Close">✕</button></div>
+  <div id="selPanel" class="hidden"><span id="selName"></span><span id="selStats"></span><button class="btn" id="selUpgradeBtn" type="button"></button><button class="btn" id="recycleBtn" type="button"></button><button id="selClose" type="button" aria-label="Close">✕</button></div>
+  <div id="hpBars"></div>
+  <div id="hoverTip" class="hidden"></div>
   <div id="buildbar"></div>
   <div id="actions">
+    <button class="btn secondary" id="speedBtn">⏩ Speed: 1x (V)</button>
     <button class="btn" id="startNightBtn">🌙 Start Night (N)</button>
     <button class="btn secondary" id="autoFireBtn">🎯 Auto-fire: ON (F)</button>
     <button class="btn secondary" id="autoNightBtn">🔁 AUTO night: OFF (G)</button>
@@ -219,7 +230,7 @@
   <div class="card"><h1 id="crashTitle" style="font-size:42px">The light flickered out</h1>
   <p class="tagline" id="crashText">Something went wrong and the game froze. Reload to restart the run.</p>
   <div class="row"><button class="btn big" id="crashReloadBtn">↻ Reload</button></div>
-  <div id="crashDetail" style="margin-top:16px;font-size:11px;opacity:.6;word-break:break-word"></div></div>
+  <div id="crashDetail" style="margin-top:16px;font-size:11px;opacity:.75;word-break:break-word;white-space:pre-wrap;text-align:left;user-select:text;-webkit-user-select:text;max-height:180px;overflow:auto"></div></div>
 </div>
 
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>

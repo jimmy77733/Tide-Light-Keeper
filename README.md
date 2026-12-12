@@ -69,7 +69,9 @@ preserved in the file).
     panel shows its level, Upgrade cost, and **Recycle** with the exact refund:
     **70% of all materials ever invested** (build + every upgrade), floored per
     resource. Recycling frees the pad and credits the refund with floating labels.
-    Keys: `U` upgrade selected, `X` recycle selected. Lighthouse/Keeper upgrades
+    Keys: `U` upgrade selected, `X` recycle selected. Damaged buildings show a
+    floating **durability HP bar** (green → yellow → red); the lighthouse shows
+    one too when damaged, plus low-durability warnings at 50% / 25%. Lighthouse/Keeper upgrades
     and extra pads themselves are not recyclable.
   - **4 Keeper Training** (🪨6 🛢️5) — flare DMG grows ~16% per level, **range**
     grows (diminishing, cap 24), fire interval shrinks (floor 0.13 s), keeper max HP
@@ -81,12 +83,19 @@ preserved in the file).
   portal and warning ring telegraph each spawn for ~1 s before the creature
   materialises (the Fogmother gets a huge portal, shockwave rings and a warning
   toast). They march on the lighthouse.
-  Inside the light ring they move at half speed and burn over time.
+  Inside the **ground light ring** they move at ~half speed and **burn**
+  (start 5/s at radius 10.5, both grow with Lighthouse Light upgrades; ember
+  sparks show the burn). The rotating beam is visual — the ground ring is
+  the damage area. Shieldbearer armor takes full light burn.
 - **🎯 Auto-fire (default ON, `F` or the HUD button):** the keeper automatically
   shoots the nearest creature inside flare range — the faint blue ring around the
   keeper shows that range, and it grows with Keeper Training. No clicking needed.
   Manual **Click** / **Space** still overrides toward the mouse while auto-fire is
   on; turn it off for fully manual aim. The choice is remembered.
+- **⏩ Game speed (`V` or the top right-side button):** cycles **1x → 2x → 3x**;
+  the whole simulation (movement, shooting, spawns, day timer, AUTO countdown)
+  speeds up via substepping, so nothing tunnels. Leaderboard play time still
+  records **real** elapsed time. The choice is remembered.
 - **🔁 AUTO next night (default OFF, `G` or the HUD button):** when on, each dawn
   starts a **5-second countdown** (shown in the objective line; you can still
   gather/build/upgrade) and then the night starts by itself. Toggling it on during
@@ -143,10 +152,11 @@ preserved in the file).
 | `E` | Gather / build at nearby pad |
 | `1`–`5` | Select build / upgrade / expand plot (ghost preview) |
 | Right-click | Cancel build placement / deselect building |
-| Click building | Select it (upgrade / recycle panel) |
+| Click building | **Directly** open its upgrade / recycle panel (no card needed; cards only choose what to build) |
 | `U` / `X` | Upgrade / recycle selected building (70% refund) |
 | `N` | Start night early |
 | `G` | Toggle AUTO next night — 5 s countdown after dawn (default OFF) |
+| `V` | Game speed 1x → 2x → 3x (button above Start Night) |
 | `P` / `Esc` | Pause (Esc cancels build mode first) |
 | `M` | Mute |
 | Mouse wheel | Zoom |
