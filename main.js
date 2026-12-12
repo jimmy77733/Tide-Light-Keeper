@@ -12,24 +12,32 @@ const dist2 = (ax, az, bx, bz) => { const dx = ax - bx, dz = az - bz; return dx 
 
 const ISLAND_R = 25;
 const DAY_LEN = 70;
+// New creature types join gradually: spitter N2, splitter N3, shield N4,
+// healer N6+ (endless), mini only from splitters. Boss every 5 nights.
 const NIGHTS = [
-  { basic: 10, fast: 0, brute: 0, boss: 0 },
-  { basic: 12, fast: 4, brute: 0, boss: 0 },
-  { basic: 12, fast: 6, brute: 4, boss: 0 },
-  { basic: 16, fast: 8, brute: 6, boss: 0 },
-  { basic: 16, fast: 10, brute: 9, boss: 1 },
+  { basic: 10, fast: 0, brute: 0, spitter: 0, splitter: 0, shield: 0, healer: 0, boss: 0 },
+  { basic: 11, fast: 4, brute: 0, spitter: 2, splitter: 0, shield: 0, healer: 0, boss: 0 },
+  { basic: 11, fast: 5, brute: 3, spitter: 3, splitter: 2, shield: 0, healer: 0, boss: 0 },
+  { basic: 13, fast: 7, brute: 5, spitter: 4, splitter: 3, shield: 2, healer: 0, boss: 0 },
+  { basic: 14, fast: 8, brute: 7, spitter: 4, splitter: 3, shield: 3, healer: 0, boss: 1 },
 ];
 const MON = {
   basic: { hp: 36, speed: 2.25, dmg: 5, r: 0.75, scale: 1.0, color: 0x33415e, eye: 0x7dd3fc, score: 100 },
   fast:  { hp: 24, speed: 3.7,  dmg: 3, r: 0.55, scale: 0.72, color: 0x14532d, eye: 0xa3e635, score: 130 },
   brute: { hp: 150, speed: 1.45, dmg: 12, r: 1.15, scale: 1.65, color: 0x4c1d95, eye: 0xf472b6, score: 300 },
   boss:  { hp: 950, speed: 1.15, dmg: 26, r: 2.0, scale: 3.0, color: 0x2e1065, eye: 0xff3860, score: 2000 },
+  spitter:  { hp: 58, speed: 1.9, dmg: 9, r: 0.8, scale: 1.05, color: 0x3f6212, eye: 0xd9f99d, score: 180 },
+  splitter: { hp: 95, speed: 2.0, dmg: 6, r: 1.0, scale: 1.3, color: 0x86198f, eye: 0xf0abfc, score: 220 },
+  mini:     { hp: 17, speed: 4.4, dmg: 2, r: 0.45, scale: 0.55, color: 0x0f766e, eye: 0x99f6e4, score: 60 },
+  shield:   { hp: 145, speed: 1.55, dmg: 11, r: 1.05, scale: 1.22, color: 0x475569, eye: 0xfbbf24, score: 320 },
+  healer:   { hp: 72, speed: 2.1, dmg: 3, r: 0.8, scale: 1.0, color: 0x9d4edd, eye: 0xffd6ff, score: 260 },
 };
 const BUILD_DEFS = [
   { id: 'barricade', key: '1', name: 'Barricade', icon: '🪵', desc: 'Blocks fog-creatures. Click a pad.', cost: { wood: 8 } },
   { id: 'lamp', key: '2', name: 'Oil Lamp Turret', icon: '🏮', desc: 'Auto-shoots in range. Click a pad.', cost: { wood: 6, stone: 4, oil: 3 } },
   { id: 'lighthouse', key: '3', name: 'Lighthouse Light', icon: '🔦', desc: 'Wider light, burns harder. Instant.', cost: { stone: 10, oil: 6 } },
   { id: 'keeper', key: '4', name: 'Keeper Training', icon: '🧑', desc: '+flare damage & speed, heal. Instant.', cost: { stone: 6, oil: 5 } },
+  { id: 'expand', key: '5', name: 'Expand Plot', icon: '➕', desc: 'Add a build pad (max +5).', cost: { wood: 14, stone: 10, oil: 4 } },
 ];
 
 // ---------- endless scaling ----------
@@ -42,9 +50,13 @@ function nightComposition(n) {
   if (n <= 5) return { ...NIGHTS[n - 1] };
   const d = n - 5;
   return {
-    basic: Math.min(16 + d * 2, 42),
-    fast: Math.min(10 + d * 2, 32),
-    brute: Math.min(9 + d * 2, 30),
+    basic: Math.min(14 + d * 2, 38),
+    fast: Math.min(8 + d * 2, 28),
+    brute: Math.min(7 + d * 2, 26),
+    spitter: Math.min(4 + d, 16),
+    splitter: Math.min(3 + d, 14),
+    shield: Math.min(3 + d, 16),
+    healer: Math.min(1 + Math.floor(d / 2), 6),
     boss: n % 5 === 0 ? Math.min(1 + Math.floor((n - 5) / 10), 3) : 0,
   };
 }
@@ -71,31 +83,33 @@ const I18N = {
     docTitle: 'Tide Light Keeper', title: 'TIDE LIGHT KEEPER', subtitle: 'KEEP THE LIGHT BURNING',
     tagline: 'Gather by day. Build by dusk. When the fog comes in from the sea, your lighthouse light is the only safe ground on the island.<br><b>Survive endless nights — how long can you hold the light?</b>',
     play: '▶  Play', how: 'How to Play',
-    howto: '<b>☀️ Day:</b> walk to driftwood, rocks and oil barrels and press <kbd>E</kbd> to gather. Spend resources on the build bar (<kbd>1</kbd>–<kbd>4</kbd>), then click a glowing build pad — or stand by it and press <kbd>E</kbd>. Every upgrade is endless: levels, costs and power keep growing.<br><b>🏗️ Build:</b> barricades block the fog-creatures, oil lamps shoot on their own, and lighthouse upgrades widen the light that slows and burns them.<br><b>🌙 Night:</b> the keeper <b>auto-fires</b> at creatures inside flare range (faint ring) — no clicking needed. Toggle with <kbd>F</kbd>; manual <kbd>Click</kbd>/<kbd>Space</kbd> still overrides toward the mouse. Nights never end: creatures grow stronger, a boss returns every 5 nights. If the lighthouse falls, the island goes dark.<br><b>⌨️ Keys:</b> <kbd>WASD</kbd> move · <kbd>N</kbd> start night early · <kbd>G</kbd> AUTO next night (5 s countdown after dawn) · <kbd>P</kbd>/<kbd>Esc</kbd> pause · <kbd>M</kbd> mute · <kbd>R</kbd> restart after the run ends.',
+    howto: '<b>☀️ Day:</b> walk to driftwood, rocks and oil barrels and press <kbd>E</kbd> to gather. Spend resources on the build bar (<kbd>1</kbd>–<kbd>5</kbd>), a ghost preview follows your cursor; click a glowing pad to place (right-click cancels), or stand by a pad and press <kbd>E</kbd>. Every upgrade is endless: levels, costs and power keep growing.<br><b>🏗️ Build:</b> barricades block the fog-creatures, oil lamps shoot on their own, and lighthouse upgrades widen the light that slows and burns them.<br><b>🌙 Night:</b> the keeper <b>auto-fires</b> at creatures inside flare range (faint ring) — no clicking needed. Toggle with <kbd>F</kbd>; manual <kbd>Click</kbd>/<kbd>Space</kbd> still overrides toward the mouse. Nights never end: creatures grow stronger, a boss returns every 5 nights. If the lighthouse falls, the island goes dark.<br><b>⌨️ Keys:</b> <kbd>WASD</kbd> move · <kbd>N</kbd> start night early · <kbd>G</kbd> AUTO next night (5 s countdown after dawn) · <kbd>P</kbd>/<kbd>Esc</kbd> pause · <kbd>M</kbd> mute · <kbd>R</kbd> restart after the run ends.',
     wood: 'Wood', stone: 'Stone', oil: 'Oil', flare: 'Flare', light: 'Light', range: 'Range',
     lighthouse: '🏮 Lighthouse', keeper: '🧑 Keeper', boss: '🌫️ The Fogmother',
     respawn: 'respawn {s}s', day: '☀️ DAY {n}', night: '🌙 NIGHT {n}', remaining: '🌫️ {n} remaining',
-    objBuild: 'Click a glowing pad to build — right-click / Esc to cancel',
-    objDay: 'Gather (E) and build (1–4) before dark. Night {n} is coming.',
+    objBuild: 'Move the preview to a glowing pad, click to place — right-click / Esc cancels',
+    objDay: 'Gather (E) and build (1–5) before dark. Night {n} is coming.',
     objNight: 'Defend the lighthouse! Creatures slow and burn inside the light.',
     startNight: '🌙 Start Night (N)', pause: '⏸ Pause', sound: '🔊 Sound', muted: '🔇 Muted',
     hintTitle: '⌨ Controls',
-    hintRows: [['WASD', 'Move'], ['E', 'Gather / build'], ['1–4', 'Select build'],
+    hintRows: [['WASD', 'Move'], ['E', 'Gather / build'], ['1–5', 'Select build'],
       ['F', 'Auto-fire on/off'], ['Click', 'Manual fire'], ['N', 'Start night'],
-      ['G', 'AUTO next night'], ['P / Esc', 'Pause'], ['M', 'Mute'], ['Wheel', 'Zoom']],
+      ['G', 'AUTO next night'], ['R-Click', 'Cancel build'], ['P / Esc', 'Pause'], ['M', 'Mute'], ['Wheel', 'Zoom']],
     paused: 'Paused', pauseText: 'The fog waits for no one — well, except now.',
     resume: '▶ Resume', restartRun: '↻ Restart Run', again: '↻ Play Again (R)',
     score: 'Score', nightsSurvived: 'Nights survived', banished: 'Creatures banished', buildingsBuilt: 'Buildings built', bestNight: 'Best nights',
     noneBuilt: '— none built —',
     build: {
-      barricade: { name: 'Barricade', card: 'Barricade',
+      barricade: { name: 'Barricade', card: 'Fence',
         desc: 'Blocks creatures.\nClick a glowing pad.', descBuilt: 'Blocks creatures.\nClick built one: upgrade.' },
       lamp: { name: 'Oil Lamp Turret', card: 'Turret',
         desc: 'Auto-shoots in range.\nClick a glowing pad.', descBuilt: 'Auto-shoots in range.\nClick built one: upgrade.' },
-      lighthouse: { name: 'Lighthouse Light', card: 'Lighthouse',
+      lighthouse: { name: 'Lighthouse Light', card: 'Light',
         desc: 'Wider, hotter light.\nInstant upgrade.' },
       keeper: { name: 'Keeper Training', card: 'Keeper',
         desc: 'Stronger flare, heal.\nInstant upgrade.' },
+      expand: { name: 'Expand Plot', card: 'Expand',
+        desc: 'Add a build pad.\nClick open ground.', descMax: 'All 5 extra pads\nplaced. MAX' },
     },
     lightDesc: 'Radius {r1} → {r2}\nBurn {d1} → {d2}/s\nRepair +{h}',
     flareDesc: 'DMG {d1} → {d2}\nRange {r1} → {r2}{splash}\nHeal 40',
@@ -128,6 +142,22 @@ const I18N = {
     autoFireToastOn: '🎯 Auto-fire ON — keeper shoots in range', autoFireToastOff: '🎯 Auto-fire OFF — Click / Space to shoot',
     autoNightToastOn: '🔁 AUTO night ON — next night starts 5 s after dawn', autoNightToastOff: '🔁 AUTO night OFF',
     objAuto: '🔁 Next night in {s} s — gather / build / upgrade now!',
+    expandMax: '➕ Extra pads maxed (5/5)', padPlaced: '➕ New build pad placed! ({n}/5)',
+    padInvalid: 'Cannot place here — need open ground away from pads and nodes',
+    objExpand: 'Move the pad preview to open ground, click to place — right-click / Esc cancels',
+    selUpgrade: '⬆ Upgrade {cost}', recycle: '♻ Recycle {refund}',
+    recycled: '♻ {name} recycled: {refund}',
+    newCreature: '🌫️ New creature: {name}!',
+    monNames: { basic: 'Fogling', fast: 'Darter', brute: 'Brute', boss: 'The Fogmother',
+      spitter: 'Spitter (ranged)', splitter: 'Splitter (splits!)', mini: 'Mini',
+      shield: 'Shieldbearer (armor — light burns it)', healer: 'Fog Healer (heals allies)' },
+    boardTitle: '🏆 Leaderboard', boardName: 'Name', boardDays: 'Days', boardTime: 'Time',
+    boardEmpty: 'No keepers yet — survive a run to set the first record.',
+    nameTitle: 'Who keeps the light?', nameText: 'Enter your keeper name for the leaderboard (days + play time).',
+    namePlaceholder: 'Keeper', nameStart: '▶ Start', nameBack: 'Back', defaultKeeper: 'Keeper',
+    objPlace: 'Move the preview to a glowing pad, click to place — right-click / Esc cancels',
+    padOccupied: 'That pad is occupied — click it to upgrade, or pick an empty pad',
+    recorded: '🏆 Recorded: {name} · Day {d} · {time}',
     crashTitle: 'The light flickered out',
     crashText: 'Something went wrong and the game froze. Reload to restart the run — sorry about that.',
     crashReload: '↻ Reload',
@@ -136,18 +166,18 @@ const I18N = {
     docTitle: '燈塔守夜人', title: '燈塔守夜人', subtitle: '守 住 燈 光',
     tagline: '白天採集，黃昏建造。當霧從海上湧來，燈塔的光是島上唯一的安全之地。<br><b>無限夜晚，你能守住燈光多久？</b>',
     play: '▶  開始遊戲', how: '玩法說明',
-    howto: '<b>☀️ 白天：</b>走到漂流木、岩石和油桶旁，按 <kbd>E</kbd> 採集。用下方建造欄（<kbd>1</kbd>–<kbd>4</kbd>）花資源，再點發光的建造點，或站在旁邊按 <kbd>E</kbd>。所有升級都能無限成長：等級、成本與威力一直增加。<br><b>🏗️ 建造：</b>路障擋住霧怪，油燈砲台自動射擊，升級燈塔能擴大光圈，讓霧怪變慢並持續燃燒。<br><b>🌙 夜晚：</b>守夜人會<b>自動射擊</b>射程（淡色光圈）內的霧怪，不用點擊。按 <kbd>F</kbd> 切換；<kbd>Click</kbd>/<kbd>Space</kbd> 仍可手動朝滑鼠方向射擊。夜晚無限延伸：霧怪越來越強，每 5 夜霧之母回歸。燈塔倒下，整座島就會陷入黑暗。<br><b>⌨️ 按鍵：</b><kbd>WASD</kbd> 移動 · <kbd>N</kbd> 提早入夜 · <kbd>G</kbd> 自動下一夜（天亮後倒數 5 秒）· <kbd>P</kbd>/<kbd>Esc</kbd> 暫停 · <kbd>M</kbd> 靜音 · <kbd>R</kbd> 結束後重開。',
+    howto: '<b>☀️ 白天：</b>走到漂流木、岩石和油桶旁，按 <kbd>E</kbd> 採集。用下方建造欄（<kbd>1</kbd>–<kbd>4</kbd>）花資源，半透明預覽會跟著游標，點發光的建造點放置（右鍵取消），或站在建造點旁按 <kbd>E</kbd>。所有升級都能無限成長：等級、成本與威力一直增加。<br><b>🏗️ 建造：</b>路障擋住霧怪，油燈砲台自動射擊，升級燈塔能擴大光圈，讓霧怪變慢並持續燃燒。<br><b>🌙 夜晚：</b>守夜人會<b>自動射擊</b>射程（淡色光圈）內的霧怪，不用點擊。按 <kbd>F</kbd> 切換；<kbd>Click</kbd>/<kbd>Space</kbd> 仍可手動朝滑鼠方向射擊。夜晚無限延伸：霧怪越來越強，每 5 夜霧之母回歸。燈塔倒下，整座島就會陷入黑暗。<br><b>⌨️ 按鍵：</b><kbd>WASD</kbd> 移動 · <kbd>N</kbd> 提早入夜 · <kbd>G</kbd> 自動下一夜（天亮後倒數 5 秒）· <kbd>P</kbd>/<kbd>Esc</kbd> 暫停 · <kbd>M</kbd> 靜音 · <kbd>R</kbd> 結束後重開。',
     wood: '木材', stone: '石頭', oil: '燃油', flare: '訊號彈', light: '燈光', range: '射程',
     lighthouse: '🏮 燈塔', keeper: '🧑 守夜人', boss: '🌫️ 霧之母',
     respawn: '重生 {s} 秒', day: '☀️ 第 {n} 天', night: '🌙 第 {n} 夜', remaining: '🌫️ 還剩 {n} 隻',
-    objBuild: '點發光的建造點來建造 — 右鍵 / Esc 取消',
-    objDay: '天黑前採集（E）和建造（1–4）。第 {n} 夜快來了。',
+    objBuild: '把預覽移到發光建造點，點擊放置 — 右鍵 / Esc 取消',
+    objDay: '天黑前採集（E）和建造（1–5）。第 {n} 夜快來了。',
     objNight: '守住燈塔！霧怪在光圈裡會變慢並燃燒。',
     startNight: '🌙 開始夜晚 (N)', pause: '⏸ 暫停', sound: '🔊 音效', muted: '🔇 靜音',
     hintTitle: '⌨ 操作教學',
-    hintRows: [['WASD', '移動'], ['E', '採集 / 建造'], ['1–4', '選擇建造'],
+    hintRows: [['WASD', '移動'], ['E', '採集 / 建造'], ['1–5', '選擇建造'],
       ['F', '自動射擊開關'], ['Click', '手動射擊'], ['N', '開始夜晚'],
-      ['G', '自動下一夜'], ['P / Esc', '暫停'], ['M', '靜音'], ['滾輪', '縮放']],
+      ['G', '自動下一夜'], ['右鍵', '取消建造'], ['P / Esc', '暫停'], ['M', '靜音'], ['滾輪', '縮放']],
     paused: '已暫停', pauseText: '霧不會等任何人 — 好吧，這次例外。',
     resume: '▶ 繼續', restartRun: '↻ 重新開始', again: '↻ 再玩一次 (R)',
     score: '分數', nightsSurvived: '撐過的夜晚', banished: '驅散的霧怪', buildingsBuilt: '建造的建築', bestNight: '最佳紀錄（夜）',
@@ -159,11 +189,13 @@ const I18N = {
         desc: '範圍內自動射擊。\n點發光建造點。', descBuilt: '範圍內自動射擊。\n點已建砲台可升級。' },
       lighthouse: { name: '燈塔光', card: '燈塔光',
         desc: '光圈更寬、燃燒更強。\n立即升級。' },
-      keeper: { name: '守夜人訓練', card: '守夜人訓練',
+      keeper: { name: '守夜人訓練', card: '訓練',
         desc: '訊號彈更強並回復。\n立即升級。' },
+      expand: { name: '增加物件格', card: '物件格',
+        desc: '新增建造點。\n點空地放置。', descMax: '已增加 5 格，\n達到上限。' },
     },
     lightDesc: '半徑 {r1} → {r2}\n燃燒 {d1} → {d2}/秒\n修理 +{h}',
-    flareDesc: '傷害 {d1} → {d2}\n射程 {r1} → {r2}{splash}\n回復 40',
+    flareDesc: '傷害 {d1} → {d2}\n射程 {r1} → {r2}\n回復 40{splash}',
     splash: '・濺射', upgradeHint: '',
     needMore: '還缺 {n} {name}', notEnough: '資源不足：{x}',
     promptUpgrade: '<b>E</b> — 升級{name} Lv.{a} → Lv.{b} · {cost}',
@@ -193,6 +225,22 @@ const I18N = {
     autoFireToastOn: '🎯 自動射擊開啟 — 射程內自動開火', autoFireToastOff: '🎯 自動射擊關閉 — Click / Space 手動射擊',
     autoNightToastOn: '🔁 自動下一夜開啟 — 天亮後 5 秒自動入夜', autoNightToastOff: '🔁 自動下一夜關閉',
     objAuto: '🔁 {s} 秒後自動入夜 — 趕快採集／建造／升級！',
+    expandMax: '➕ 物件格已達上限（5/5）', padPlaced: '➕ 新建造點放好了！（{n}/5）',
+    padInvalid: '這裡不能放 — 需要遠離建造點與採集點的空地',
+    objExpand: '把物件格預覽移到空地，點擊放置 — 右鍵 / Esc 取消',
+    selUpgrade: '⬆ 升級 {cost}', recycle: '♻ 回收 {refund}',
+    recycled: '♻ 已回收{name}：{refund}',
+    newCreature: '🌫️ 新怪物出現：{name}！',
+    monNames: { basic: '霧怪', fast: '疾行霧怪', brute: '巨型霧怪', boss: '霧之母',
+      spitter: '噴吐霧怪（遠程）', splitter: '分裂霧怪（會分裂！）', mini: '小霧怪',
+      shield: '盾甲霧怪（裝甲怕燈光）', healer: '霧療者（治療同伴）' },
+    boardTitle: '🏆 排行榜', boardName: '名稱', boardDays: '天數', boardTime: '時間',
+    boardEmpty: '還沒有紀錄 — 打完一局來留下第一筆。',
+    nameTitle: '誰來守燈？', nameText: '輸入守夜人名稱，排行榜會記錄天數與遊玩時間。',
+    namePlaceholder: '守夜人', nameStart: '▶ 開始', nameBack: '返回', defaultKeeper: '守夜人',
+    objPlace: '把預覽移到發光建造點，點擊放置 — 右鍵 / Esc 取消',
+    padOccupied: '這個建造點已有建築 — 點它可升級，或選空的建造點',
+    recorded: '🏆 已記錄：{name} · 第 {d} 天 · {time}',
     crashTitle: '燈光閃爍熄滅了',
     crashText: '遊戲發生錯誤凍結了。重新載入即可重開這一局，抱歉。',
     crashReload: '↻ 重新載入',
@@ -226,6 +274,7 @@ const S = {
   kills: 0, built: 0, score: 0, nightsDone: 0,
   spawnQueue: [], spawnT: 0, boss: null, buildMode: null,
   gather: null, respawnT: 0, muted: false, dayBlend: 1, // 1=day 0=night
+  playerName: '', runRecorded: true, lastRecordTs: 0, extraPads: 0, seenTypes: {},
 };
 
 // ---------- audio (synthesized, starts on first gesture) ----------
@@ -320,6 +369,12 @@ const M = {
   wood: new THREE.MeshStandardMaterial({ color: 0x9a6b3f, roughness: 1, flatShading: true }),
   lampGlow: new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffaa22, emissiveIntensity: 2.4 }),
   pad: new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xcc8800, emissiveIntensity: 0.55, transparent: true, opacity: 0.75 }),
+  // shared growth-tier materials (never disposed per building)
+  iron: new THREE.MeshStandardMaterial({ color: 0x3d4a5a, roughness: 0.55, metalness: 0.55, flatShading: true }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.35, metalness: 0.65, flatShading: true }),
+  cyanGlow: new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x22d3ee, emissiveIntensity: 2.2 }),
+  violetGlow: new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0xa855f7, emissiveIntensity: 2.2 }),
+  whiteGlow: new THREE.MeshStandardMaterial({ color: 0xe0fbff, emissive: 0xbfefff, emissiveIntensity: 2.6 }),
 };
 function mesh(geo, mat, x = 0, y = 0, z = 0, shadow = false) {
   const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
@@ -374,13 +429,14 @@ const moon = mesh(new THREE.CircleGeometry(5, 24), moonMat, -52, 44, -82); moon.
 
 // ---------- lighthouse ----------
 const lighthouse = new THREE.Group(); scene.add(lighthouse);
+let lhLampMat = null;
 {
   const base = mesh(new THREE.CylinderGeometry(2.6, 3.1, 1.0, 10), M.stone, 0, 0.5, 0, true); lighthouse.add(base);
   const bands = [[2.05, 1.82, M.white], [1.82, 1.62, M.red], [1.62, 1.44, M.white], [1.44, 1.28, M.red]];
   bands.forEach((b, i) => lighthouse.add(mesh(new THREE.CylinderGeometry(b[1], b[0], 2.05, 12), b[2], 0, 2.0 + i * 2.05, 0, true)));
   lighthouse.add(mesh(new THREE.CylinderGeometry(1.85, 1.85, 0.35, 12), M.dark, 0, 10.35, 0, true));
-  lighthouse.add(mesh(new THREE.CylinderGeometry(1.05, 1.05, 1.5, 8),
-    new THREE.MeshStandardMaterial({ color: 0xffe9b0, emissive: 0xffbb33, emissiveIntensity: 1.6, transparent: true, opacity: 0.92 }), 0, 11.25, 0));
+  lhLampMat = new THREE.MeshStandardMaterial({ color: 0xffe9b0, emissive: 0xffbb33, emissiveIntensity: 1.6, transparent: true, opacity: 0.92 });
+  lighthouse.add(mesh(new THREE.CylinderGeometry(1.05, 1.05, 1.5, 8), lhLampMat, 0, 11.25, 0));
   lighthouse.add(mesh(new THREE.ConeGeometry(1.55, 1.5, 10), M.red, 0, 12.75, 0, true));
   const door = mesh(new THREE.BoxGeometry(0.9, 1.7, 0.18), M.dark, 0, 1.35, 2.32); lighthouse.add(door);
 }
@@ -393,6 +449,15 @@ for (const dir of [1, -1]) {
 const lightRing = mesh(new THREE.RingGeometry(0.94, 1.0, 48),
   new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }), 0, 0.09, 0);
 lightRing.rotation.x = -Math.PI / 2; scene.add(lightRing);
+// growth halo rings around the lamp (appear/scale/colour-shift with light level)
+const lhHalos = [];
+for (let i = 0; i < 2; i++) {
+  const halo = mesh(new THREE.TorusGeometry(1.7 + i * 0.55, 0.055, 8, 40),
+    new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+    0, 11.25, 0);
+  halo.rotation.x = Math.PI / 2 + (i ? 0.5 : -0.35);
+  halo.visible = false; scene.add(halo); lhHalos.push(halo);
+}
 const lightDisc = mesh(new THREE.CircleGeometry(1, 48),
   new THREE.MeshBasicMaterial({ color: 0xffc65c, transparent: true, opacity: 0.10, depthWrite: false }), 0, 0.07, 0);
 lightDisc.rotation.x = -Math.PI / 2; scene.add(lightDisc);
@@ -412,8 +477,17 @@ const P = { pos: new THREE.Vector3(4.5, 0, 5.5), vel: new THREE.Vector3(), face:
   scarf.rotation.x = Math.PI / 2;
   const lantern = mesh(new THREE.BoxGeometry(0.3, 0.38, 0.3), M.lampGlow, 0.55, 0.95, 0.25);
   player.add(coat, head, hat, scarf, lantern);
+  player.userData.lantern = lantern;
   player.scale.setScalar(1.28);
 }
+
+// keeper growth aura + hat crystal (tier visuals, no extra lights)
+const keeperAura = mesh(new THREE.RingGeometry(0.78, 1.0, 36),
+  new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+  P.pos.x, 0.13, P.pos.z);
+keeperAura.rotation.x = -Math.PI / 2; keeperAura.visible = false; scene.add(keeperAura);
+const keeperCrystal = mesh(new THREE.OctahedronGeometry(0.17), M.cyanGlow, 0, 2.38, 0);
+keeperCrystal.visible = false; player.add(keeperCrystal);
 
 // keeper auto-fire range ring (faint, follows the keeper)
 const rangeRing = mesh(new THREE.RingGeometry(0.982, 1.0, 56),
@@ -461,37 +535,104 @@ function makeNode(type, x, z) {
 
 // ---------- build pads & buildings ----------
 const pads = [];
+function createPad(x, z, extra = false) {
+  const ring = mesh(new THREE.RingGeometry(1.25, 1.55, 24), M.pad.clone(), x, 0.1, z);
+  ring.rotation.x = -Math.PI / 2; scene.add(ring);
+  const disc = mesh(new THREE.CircleGeometry(1.25, 24),
+    new THREE.MeshBasicMaterial({ color: extra ? 0x7dd3fc : 0xffffff, transparent: true, opacity: 0.1, depthWrite: false }), x, 0.09, z);
+  disc.rotation.x = -Math.PI / 2; scene.add(disc);
+  const pad = { x, z, ring, disc, building: null, extra, visual: null };
+  pads.push(pad); return pad;
+}
 {
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
     const r = i % 2 === 0 ? 9.5 : 13.5;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const ring = mesh(new THREE.RingGeometry(1.25, 1.55, 24), M.pad.clone(), x, 0.1, z);
-    ring.rotation.x = -Math.PI / 2; scene.add(ring);
-    const disc = mesh(new THREE.CircleGeometry(1.25, 24),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, depthWrite: false }), x, 0.09, z);
-    disc.rotation.x = -Math.PI / 2; scene.add(disc);
-    pads.push({ x, z, ring, building: null });
+    createPad(Math.cos(a) * r, Math.sin(a) * r);
   }
 }
+// ---------- infinite-growth visual tiers ----------
+// Lv.1-2 base, 3-4 reinforced, 5-7 radiant, 8-11 apex, 12+ mythic.
+// Size/glow caps keep performance flat; colour/aura keep evolving forever.
+const tierOf = level => level <= 2 ? 0 : level <= 4 ? 1 : level <= 7 ? 2 : level <= 11 ? 3 : 4;
+const TIER_GLOW = [null, null, 'cyanGlow', 'violetGlow', 'whiteGlow'];
 function buildVisual(kind, level) {
   const g = new THREE.Group();
+  const tier = tierOf(level);
+  const grow = 1 + Math.min(level - 1, 14) * 0.045; // subtle forever-growth, capped
+  const glowMat = TIER_GLOW[tier] ? M[TIER_GLOW[tier]] : M.lampGlow;
+  const spin = [];
   if (kind === 'barricade') {
-    for (let i = -1; i <= 1; i++) {
-      const post = mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.9, 7), M.wood, i * 0.85, 0.95, 0, true);
-      post.rotation.z = i * 0.08; g.add(post);
-      const spike = mesh(new THREE.ConeGeometry(0.2, 0.6, 7), M.stone, i * 0.85, 2.15, 0, true); g.add(spike);
+    const posts = 3 + tier;                    // 3 -> 7 posts
+    const width = 2.7 + tier * 0.55;
+    const height = (1.9 + tier * 0.42) * grow;
+    for (let i = 0; i < posts; i++) {
+      const x = posts === 1 ? 0 : -width / 2 + (i / (posts - 1)) * width;
+      const post = mesh(new THREE.CylinderGeometry(0.15 + tier * 0.02, 0.2 + tier * 0.02, height, 7),
+        tier >= 3 ? M.iron : M.wood, x, height / 2, 0, true);
+      post.rotation.z = (i - (posts - 1) / 2) * 0.035; g.add(post);
+      const spike = mesh(new THREE.ConeGeometry(0.18 + tier * 0.045, 0.55 + tier * 0.22, 7),
+        tier >= 2 ? glowMat : M.stone, x, height + 0.24 + tier * 0.1, 0, true); g.add(spike);
     }
-    const plank = mesh(new THREE.BoxGeometry(2.7, 0.42, 0.22), M.wood, 0, 1.15, 0.12, true); plank.rotation.z = 0.06; g.add(plank);
-    const plank2 = mesh(new THREE.BoxGeometry(2.7, 0.36, 0.22), M.wood, 0, 0.55, -0.1, true); plank2.rotation.z = -0.05; g.add(plank2);
-    if (level >= 2) g.add(mesh(new THREE.BoxGeometry(2.8, 0.3, 0.5), M.stone, 0, 0.2, 0, true));
+    const planks = 2 + Math.min(tier, 2);
+    for (let i = 0; i < planks; i++) {
+      const plank = mesh(new THREE.BoxGeometry(width + 0.25, 0.34 + tier * 0.05, 0.2),
+        i % 2 && tier >= 1 ? M.iron : M.wood, 0, 0.5 + i * (height - 0.7) / Math.max(1, planks - 1), i % 2 ? -0.13 : 0.13, true);
+      plank.rotation.z = (i % 2 ? -1 : 1) * 0.045; g.add(plank);
+    }
+    if (tier >= 1) g.add(mesh(new THREE.BoxGeometry(width + 0.35, 0.34, 0.62), M.stone, 0, 0.17, 0, true)); // stone base
+    if (tier >= 2) for (const sx of [-1, 1]) { // side braces + rune crystals
+      const brace = mesh(new THREE.CylinderGeometry(0.09, 0.11, height * 0.95, 6), M.iron,
+        sx * (width / 2 + 0.28), height * 0.42, 0.42, true);
+      brace.rotation.x = 0.62; g.add(brace);
+      const rune = mesh(new THREE.OctahedronGeometry(0.17 + tier * 0.03), glowMat, sx * width / 2, height * 0.72, 0.3);
+      g.add(rune); spin.push(rune);
+    }
+    if (tier >= 3) { // banner + crown crystal
+      g.add(mesh(new THREE.BoxGeometry(0.95, 0.62, 0.06), tier >= 4 ? M.violetGlow : M.red, 0, height * 0.82, 0.3, true));
+      const crown = mesh(new THREE.OctahedronGeometry(0.3), glowMat, 0, height + 0.95, 0);
+      g.add(crown); spin.push(crown);
+    }
+    if (tier >= 4) { // gold trim
+      g.add(mesh(new THREE.BoxGeometry(width + 0.4, 0.13, 0.3), M.gold, 0, height * 0.55, 0.2, true));
+    }
   } else { // lamp turret
-    g.add(mesh(new THREE.CylinderGeometry(0.55, 0.8, 1.5, 8), M.stone, 0, 0.75, 0, true));
-    g.add(mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.5, 7), M.dark, 0, 2.1, 0, true));
-    const lamp = mesh(new THREE.SphereGeometry(0.48, 12, 10), M.lampGlow, 0, 3.0, 0); g.add(lamp); g.userData.lamp = lamp;
-    g.add(mesh(new THREE.ConeGeometry(0.75, 0.6, 8), M.red, 0, 3.65, 0, true));
-    if (level >= 2) { const l2 = mesh(new THREE.SphereGeometry(0.3, 10, 8), M.lampGlow, 0.75, 2.5, 0); g.add(l2); }
+    const baseH = (1.5 + tier * 0.34) * grow;
+    g.add(mesh(new THREE.CylinderGeometry(0.55 + tier * 0.09, 0.82 + tier * 0.13, baseH, 8),
+      tier >= 3 ? M.iron : M.stone, 0, baseH / 2, 0, true));
+    if (tier >= 1) g.add(mesh(new THREE.TorusGeometry(0.66 + tier * 0.08, 0.07, 6, 18), M.gold, 0, baseH * 0.55, 0))
+      .children;
+    g.children.forEach(c => { if (c.geometry && c.geometry.type === 'TorusGeometry') c.rotation.x = Math.PI / 2; });
+    const poleH = 1.5 + tier * 0.22;
+    g.add(mesh(new THREE.CylinderGeometry(0.13, 0.13, poleH, 7), M.dark, 0, baseH + poleH / 2 - 0.15, 0, true));
+    const lampY = baseH + poleH + 0.05;
+    const lampR = (0.48 + tier * 0.11) * (1 + Math.min(level, 20) * 0.012);
+    const lamp = mesh(new THREE.SphereGeometry(lampR, 14, 11), tier >= 2 ? glowMat : M.lampGlow, 0, lampY, 0);
+    g.add(lamp); g.userData.lamp = lamp; g.userData.lampBase = 1;
+    g.add(mesh(new THREE.ConeGeometry(0.75 + tier * 0.16, 0.6 + tier * 0.12, 8),
+      tier >= 4 ? M.gold : M.red, 0, lampY + lampR + 0.32, 0, true));
+    const sideLamps = tier; // 0 -> 4 orbiting side lamps
+    for (let i = 0; i < sideLamps; i++) {
+      const a = (i / Math.max(1, sideLamps)) * Math.PI * 2;
+      const sl = mesh(new THREE.SphereGeometry(0.24 + tier * 0.03, 10, 8), glowMat,
+        Math.cos(a) * (0.85 + tier * 0.12), lampY - 0.55, Math.sin(a) * (0.85 + tier * 0.12));
+      g.add(sl); spin.push(sl);
+    }
+    if (tier >= 2) for (const sx of [-1, 1]) { // barrels
+      const barrel = mesh(new THREE.CylinderGeometry(0.09, 0.12, 1.05 + tier * 0.16, 7), M.iron,
+        sx * 0.42, lampY - 0.12, 0.55, true);
+      barrel.rotation.x = Math.PI / 2 - 0.22; g.add(barrel);
+    }
+    if (tier >= 3) { // rotating crystal + halo
+      const crystal = mesh(new THREE.OctahedronGeometry(0.34 + tier * 0.05), glowMat, 0, lampY + lampR + 1.05, 0);
+      g.add(crystal); spin.push(crystal);
+      const halo = mesh(new THREE.TorusGeometry(0.95 + tier * 0.14, 0.045, 6, 28), glowMat, 0, lampY, 0);
+      halo.rotation.x = Math.PI / 2.4; g.add(halo); spin.push(halo);
+    }
+    g.userData.muzzleY = lampY;
   }
+  g.userData.tier = tier;
+  g.userData.spin = spin;
   return g;
 }
 function refreshPadVisual(pad) {
@@ -508,6 +649,99 @@ function refreshPadVisual(pad) {
     scene.add(pad.visual);
     pad.ring.material.opacity = 0.25;
   } else pad.ring.material.opacity = 0.75;
+}
+
+
+// ---------- build ghost preview (reused meshes, no per-select allocation) ----------
+const ghostMats = {
+  ok: new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.5, depthWrite: false }),
+  bad: new THREE.MeshBasicMaterial({ color: 0xf87171, transparent: true, opacity: 0.45, depthWrite: false }),
+  free: new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.38, depthWrite: false }),
+};
+const ghosts = {};
+for (const kind of ['barricade', 'lamp']) {
+  const g = buildVisual(kind, 1);
+  g.traverse(o => { if (o.isMesh) { o.material = ghostMats.free; o.castShadow = false; o.receiveShadow = false; } });
+  g.visible = false; scene.add(g); ghosts[kind] = g;
+}
+const ghostRing = mesh(new THREE.RingGeometry(1.45, 1.72, 28),
+  new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }),
+  0, 0.13, 0);
+ghostRing.rotation.x = -Math.PI / 2; ghostRing.visible = false; scene.add(ghostRing);
+const ghostPadPreview = new THREE.Group();
+{
+  const ring = mesh(new THREE.RingGeometry(1.25, 1.55, 24), ghostMats.free, 0, 0.12, 0);
+  ring.rotation.x = -Math.PI / 2; ghostPadPreview.add(ring);
+  const disc = mesh(new THREE.CircleGeometry(1.25, 24), ghostMats.free, 0, 0.1, 0);
+  disc.rotation.x = -Math.PI / 2; ghostPadPreview.add(disc);
+  const post = mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 6), ghostMats.free, 0, 0.55, 0);
+  ghostPadPreview.add(post);
+  const orb = mesh(new THREE.OctahedronGeometry(0.3), ghostMats.free, 0, 1.35, 0);
+  ghostPadPreview.add(orb);
+  ghostPadPreview.visible = false; scene.add(ghostPadPreview);
+}
+let ghostPad = null, ghostValid = false, ghostX = 0, ghostZ = 0;
+function expandValidAt(x, z) {
+  const rr = Math.hypot(x, z);
+  if (rr < 6 || rr > 21.5) return false;                       // on grass, clear of lighthouse
+  for (const pad of pads) if (dist2(x, z, pad.x, pad.z) < 4.2 * 4.2) return false;
+  for (const n of nodes) if (dist2(x, z, n.x, n.z) < 3.2 * 3.2) return false;
+  return true;
+}
+function updateGhost(t) {
+  const active = S.mode === 'playing' && ['barricade', 'lamp', 'expand'].includes(S.buildMode);
+  for (const kind of ['barricade', 'lamp'])
+    ghosts[kind].visible = active && S.buildMode === kind;
+  ghostPadPreview.visible = active && S.buildMode === 'expand';
+  ghostRing.visible = active;
+  ghostPad = null; ghostValid = false;
+  if (!active) return;
+  updateMouseWorld();
+  if (S.buildMode === 'expand') {
+    ghostX = mouse.wx; ghostZ = mouse.wz;
+    const rr = Math.hypot(ghostX, ghostZ);
+    if (rr > ISLAND_R - 1.2) { ghostX *= (ISLAND_R - 1.2) / rr; ghostZ *= (ISLAND_R - 1.2) / rr; }
+    ghostValid = expandValidAt(ghostX, ghostZ) && canAfford(expandCost()) && S.extraPads < 5;
+    const mat = ghostValid ? ghostMats.ok : ghostMats.bad;
+    ghostPadPreview.traverse(o => { if (o.isMesh) o.material = mat; });
+    ghostPadPreview.position.set(ghostX, 0.04 + Math.sin(t * 4) * 0.04, ghostZ);
+    ghostPadPreview.rotation.y = t * 0.8;
+    ghostRing.position.set(ghostX, 0.13, ghostZ);
+    ghostRing.material.color.set(ghostValid ? 0x4ade80 : 0xf87171);
+    ghostRing.material.opacity = 0.65 + Math.sin(t * 6) * 0.25;
+    ghostRing.scale.setScalar(1 + Math.sin(t * 6) * 0.06);
+    return;
+  }
+  let best = null, bd = 4.4 * 4.4;
+  for (const pad of pads) {
+    const d = dist2(mouse.wx, mouse.wz, pad.x, pad.z);
+    if (d < bd) { bd = d; best = pad; }
+  }
+  const def = BUILD_DEFS.find(d => d.id === S.buildMode);
+  const afford = canAfford(def.cost);
+  let gx = mouse.wx, gz = mouse.wz, mat = ghostMats.free, ringColor = 0xfde68a;
+  if (best) {
+    ghostPad = best; gx = best.x; gz = best.z;
+    ghostValid = !best.building && afford;
+    mat = ghostValid ? ghostMats.ok : ghostMats.bad;
+    ringColor = ghostValid ? 0x4ade80 : 0xf87171;
+  } else {
+    const rr = Math.hypot(gx, gz);
+    if (rr > ISLAND_R - 1.2) { gx *= (ISLAND_R - 1.2) / rr; gz *= (ISLAND_R - 1.2) / rr; }
+  }
+  const g = ghosts[S.buildMode];
+  g.traverse(o => { if (o.isMesh) o.material = mat; });
+  g.position.set(gx, 0.06 + Math.sin(t * 4) * 0.05, gz);
+  g.rotation.y = best ? Math.atan2(best.x, best.z) : Math.atan2(gx, gz);
+  ghostRing.position.set(gx, 0.13, gz);
+  ghostRing.material.color.set(ringColor);
+  ghostRing.material.opacity = 0.65 + Math.sin(t * 6) * 0.25;
+  ghostRing.scale.setScalar(1 + Math.sin(t * 6) * 0.06);
+}
+function cancelBuildMode() {
+  if (!S.buildMode) return;
+  S.buildMode = null; ghostPad = null; ghostValid = false;
+  refreshHUD();
 }
 
 // ---------- monsters ----------
@@ -531,15 +765,56 @@ function spawnMonster(type, px, pz) {
   }
   if (type === 'boss') for (let i = -2; i <= 2; i++) { const crownGeo = new THREE.ConeGeometry(0.22, 1.1, 6);
     disposables.push(crownGeo); g.add(mesh(crownGeo, M.lampGlow, i * 0.4, 2.25, -0.1, true)); }
+  const addPart = (geo, material, x, y, z, rx = 0, rz = 0) => {
+    disposables.push(geo);
+    const part = mesh(geo, material, x, y, z, true);
+    part.rotation.x = rx; part.rotation.z = rz; g.add(part); return part;
+  };
+  if (type === 'spitter') { // bloated acid sac + snout + back spikes
+    addPart(new THREE.SphereGeometry(0.52, 10, 8), M.cyanGlow, 0, 0.78, 0.62);
+    addPart(new THREE.ConeGeometry(0.24, 0.75, 8), mat, 0, 1.18, 0.95, Math.PI / 2);
+    for (let i = 0; i < 3; i++) addPart(new THREE.ConeGeometry(0.15, 0.55, 6), M.cyanGlow, 0, 1.75 - i * 0.12, -0.25 - i * 0.3, -0.5);
+  } else if (type === 'splitter') { // twin lobes with glowing crack
+    addPart(new THREE.IcosahedronGeometry(0.55, 1), mat, -0.55, 1.15, 0);
+    addPart(new THREE.IcosahedronGeometry(0.55, 1), mat, 0.55, 1.15, 0);
+    addPart(new THREE.BoxGeometry(0.12, 1.15, 0.12), M.violetGlow, 0, 1.15, 0.72);
+    addPart(new THREE.OctahedronGeometry(0.2), M.violetGlow, 0, 2.05, 0);
+  } else if (type === 'mini') { // antenna + big single eye look
+    addPart(new THREE.CylinderGeometry(0.035, 0.035, 0.65, 5), mat, 0, 1.95, 0);
+    addPart(new THREE.SphereGeometry(0.16, 8, 8), M.cyanGlow, 0, 2.32, 0);
+  } else if (type === 'shield') { // frontal tower shield + crest + shoulder plates
+    addPart(new THREE.BoxGeometry(1.5, 1.9, 0.18), M.iron, 0, 1.0, 0.88);
+    addPart(new THREE.BoxGeometry(1.1, 0.22, 0.1), M.gold, 0, 1.55, 1.0);
+    addPart(new THREE.OctahedronGeometry(0.24), M.lampGlow, 0, 1.0, 1.02);
+    for (const sd of [-1, 1]) addPart(new THREE.SphereGeometry(0.42, 9, 7), M.iron, sd * 0.88, 1.5, 0);
+    addPart(new THREE.ConeGeometry(0.2, 0.8, 6), M.gold, 0, 2.15, 0);
+  } else if (type === 'healer') { // halo + cross staff + wings
+    const halo = addPart(new THREE.TorusGeometry(0.52, 0.07, 7, 20), M.whiteGlow, 0, 2.15, 0, Math.PI / 2.4);
+    g.userData.halo = halo;
+    addPart(new THREE.CylinderGeometry(0.05, 0.05, 1.7, 6), M.gold, 0.85, 1.15, 0.3);
+    addPart(new THREE.BoxGeometry(0.14, 0.55, 0.14), M.whiteGlow, 0.85, 2.15, 0.3);
+    addPart(new THREE.BoxGeometry(0.42, 0.14, 0.14), M.whiteGlow, 0.85, 2.2, 0.3);
+    for (const sd of [-1, 1]) {
+      const wing = addPart(new THREE.ConeGeometry(0.42, 1.35, 6), M.whiteGlow, sd * 0.95, 1.45, -0.35, 0, sd * 0.95);
+      wing.scale.z = 0.35;
+    }
+  } else if (type === 'fast') { // swept fins
+    for (const sd of [-1, 1]) addPart(new THREE.ConeGeometry(0.2, 0.95, 6), mat, sd * 0.72, 1.25, -0.3, 0, sd * 1.15);
+  }
   g.scale.setScalar(def.scale * 0.15);
   g.position.set(px ?? Math.cos(a) * r, 0, pz ?? Math.sin(a) * r);
   scene.add(g);
   const sc = monsterScaling(S.night, type);
   const m = { type, def, group: g, body, mat, hp: def.hp * sc.hpMul, maxHp: def.hp * sc.hpMul,
     dmg: def.dmg * sc.dmgMul, speed: def.speed * sc.speedMul, score: Math.round(def.score * sc.scoreMul),
-    x: g.position.x, z: g.position.z, atkCd: 0, flash: 0, wob: rand(0, 6), dead: false, spawnT: 0.4, disposables, disposed: false };
+    x: g.position.x, z: g.position.z, atkCd: 0, flash: 0, wob: rand(0, 6), dead: false, spawnT: 0.4, disposables, disposed: false,
+    spitCd: rand(1.2, 2.2), healCd: 1.2 };
   monsters.push(m);
   if (type === 'boss') { S.boss = m; $('bossWrap').classList.remove('hidden'); toast(t('bossRises')); }
+  else if (['spitter', 'splitter', 'shield', 'healer'].includes(type) && !S.seenTypes[type]) {
+    S.seenTypes[type] = true;
+    toast(t('newCreature', { name: L().monNames[type] }), 3.2);
+  }
   return m;
 }
 
@@ -559,8 +834,10 @@ function openPortal(type) {
   const x = Math.cos(a) * r, z = Math.sin(a) * r;
   const boss = type === 'boss';
   portals.push({ type, x, z, t: boss ? 1.5 : 1.0, total: boss ? 1.5 : 1.0, boss, fxT: 0 });
-  spawnPixel('portal', x, boss ? 3.4 : 1.9, z, boss ? 8.5 : 4.6, { dur: (boss ? 1.5 : 1.0) + 0.35, opacity: 0.98 });
-  spawnRing(x, z, boss ? 7 : 3.2, 0xa855f7, boss ? 1.4 : 0.95);
+  const portalTint = { spitter: 0xa3e635, splitter: 0xe879f9, shield: 0xfbbf24, healer: 0xffd6ff, mini: 0x2dd4bf }[type];
+  spawnPixel('portal', x, boss ? 3.4 : 1.9, z, boss ? 8.5 : 4.6,
+    { dur: (boss ? 1.5 : 1.0) + 0.35, opacity: 0.98, color: portalTint });
+  spawnRing(x, z, boss ? 7 : 3.2, portalTint || 0xa855f7, boss ? 1.4 : 0.95);
   if (boss) { toast(t('bossPortal'), 3.4); spawnRing(x, z, 11, 0xf472b6, 1.6); sfx.explosion(); }
   if (portalSfxT <= 0) { sfx.portal(); portalSfxT = 0.7; }
 }
@@ -597,21 +874,87 @@ const projectiles = [];
       kind: 'flare', level: 0, trailT: 0 });
   }
 }
+// enemy spit projectiles (spitter), pooled
+const spits = [];
+{
+  const geo = new THREE.SphereGeometry(0.26, 9, 7);
+  for (let i = 0; i < 24; i++) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xa3e635 });
+    const m = new THREE.Mesh(geo, mat); m.visible = false; scene.add(m);
+    spits.push({ mesh: m, active: false, x: 0, y: 0, z: 0, tx: 0, tz: 0, t: 0, dur: 1, dmg: 0, target: 'lighthouse', pad: null });
+  }
+}
+function fireSpit(m) {
+  const p = spits.find(p => !p.active); if (!p) return;
+  const dLh = Math.hypot(m.x, m.z);
+  p.active = true; p.x = m.x; p.y = 1.3 * m.def.scale; p.z = m.z;
+  // target: lighthouse in range, else nearest building, else keeper
+  let bestPad = null, bd = 12 * 12;
+  for (const pad of pads) { if (!pad.building) continue;
+    const d = dist2(m.x, m.z, pad.x, pad.z); if (d < bd) { bd = d; bestPad = pad; } }
+  if (dLh <= 11.5) { p.target = 'lighthouse'; p.tx = 0; p.tz = 0; }
+  else if (bestPad) { p.target = 'building'; p.pad = bestPad; p.tx = bestPad.x; p.tz = bestPad.z; }
+  else { p.target = 'player'; p.tx = P.pos.x; p.tz = P.pos.z; }
+  p.t = 0; p.dur = Math.max(0.55, Math.hypot(p.tx - p.x, p.tz - p.z) / 13);
+  p.dmg = m.dmg; p.mesh.visible = true; p.mesh.position.set(p.x, p.y, p.z);
+  spawnFx(FX.spark, m.x, 1.5 * m.def.scale, m.z, 1.7, 0.35, 0xa3e635);
+  toneThrottled('spit', 160, 520, 0.14, 'sawtooth', 0.035, -260);
+}
+function updateSpits(dt) {
+  for (const p of spits) {
+    if (!p.active) continue;
+    p.t += dt; const k = p.t / p.dur;
+    if (k >= 1) {
+      p.active = false; p.mesh.visible = false;
+      burst(p.tx, 1.4, p.tz, 10, 1.8, 2.6);
+      spawnFx(FX.poof, p.tx, 1.4, p.tz, 2.4, 0.5, 0xa3e635, { normal: true, vy: 1 });
+      if (S.mode === 'playing') {
+        if (p.target === 'lighthouse') damageLighthouse(p.dmg);
+        else if (p.target === 'player') { if (dist2(P.pos.x, P.pos.z, p.tx, p.tz) < 2.2 * 2.2) damagePlayer(p.dmg); }
+        else if (p.pad && p.pad.building) {
+          p.pad.building.hp -= p.dmg; sfx.hit();
+          if (p.pad.building.hp <= 0) {
+            toast(t(p.pad.building.kind === 'barricade' ? 'destroyedBarricade' : 'destroyedLamp'));
+            p.pad.building = null; if (selectedPad === p.pad) selectedPad = null;
+            refreshPadVisual(p.pad); refreshHUD();
+          }
+        }
+      }
+      continue;
+    }
+    const x = lerp(p.x, p.tx, k), z = lerp(p.z, p.tz, k);
+    const y = lerp(p.y, 1.4, k) + Math.sin(k * Math.PI) * 2.2; // lobbed arc, telegraphed
+    p.mesh.position.set(x, y, z);
+    if (Math.random() < dt * 18) spawnFx(FX.spark, x, y, z, 0.9, 0.3, 0xa3e635, { from: 0.9 });
+  }
+}
+
 // keeper weapon visual tiers: gold -> orange -> white-gold -> cyan -> violet -> white-cyan
 const FLARE_TIERS = [0xffd166, 0xff9f43, 0xfff3c4, 0x67e8f9, 0xc084fc, 0xe0fbff];
+const flareColorCache = new Map();
+function flareColor(level) {
+  if (level <= 5) return FLARE_TIERS[clamp(level, 0, 5)];
+  let c = flareColorCache.get(level);
+  if (c === undefined) { // hue keeps rotating past Lv.5 — endless visual growth
+    c = new THREE.Color().setHSL((0.52 + (level - 5) * 0.075) % 1, 0.9, 0.74).getHex();
+    flareColorCache.set(level, c);
+  }
+  return c;
+}
+const fxGrow = level => Math.min(level, 16); // effect scale growth, capped for perf
 function fireProjectile(x, y, z, tx, tz, speed, dmg, kind = 'flare', level = 0) {
   const p = projectiles.find(p => !p.active); if (!p) return;
   const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1;
   p.active = true; p.x = x; p.y = y; p.z = z; p.vx = dx / d * speed; p.vz = dz / d * speed;
   p.dmg = dmg; p.life = 1.6; p.kind = kind; p.level = level; p.trailT = 0;
-  p.mat.color.set(kind === 'turret' ? 0xff8c42 : FLARE_TIERS[clamp(level, 0, 5)]);
+  p.mat.color.set(kind === 'turret' ? 0xff8c42 : flareColor(level));
   p.mesh.scale.setScalar(kind === 'turret' ? 1.15 + Math.min(level, 12) * 0.22 : 1 + Math.min(level, 12) * 0.3);
   p.mesh.visible = true; p.mesh.position.set(x, y, z);
   // muzzle flash
-  if (kind === 'turret') { spawnFx(FX.fireball, x, y, z, 1.5 + level * 0.35, 0.28, 0xffb066);
-    spawnPixel('fireball', x, y, z, 2.2 + level * 0.5, { dur: 0.32 }); }
-  else { spawnFx(FX.flare, x, y, z, 1.6 + level * 0.55, 0.3, FLARE_TIERS[clamp(level, 0, 5)], { spin: 2.5 });
-    spawnPixel('fireball', x, y, z, 2.0 + level * 0.65, { dur: 0.3, color: FLARE_TIERS[clamp(level, 0, 5)] }); }
+  if (kind === 'turret') { spawnFx(FX.fireball, x, y, z, 1.5 + fxGrow(level) * 0.3, 0.28, 0xffb066);
+    spawnPixel('fireball', x, y, z, 2.2 + fxGrow(level) * 0.42, { dur: 0.32 }); }
+  else { spawnFx(FX.flare, x, y, z, 1.6 + fxGrow(level) * 0.45, 0.3, flareColor(level), { spin: 2.5 });
+    spawnPixel('fireball', x, y, z, 2.0 + fxGrow(level) * 0.52, { dur: 0.3, color: flareColor(level) }); }
 }
 const P_COUNT = 420;
 const pGeo = new THREE.BufferGeometry();
@@ -898,6 +1241,120 @@ const ffMat = new THREE.PointsMaterial({ color: 0xffe9a3, size: 0.22, transparen
 const fireflies = new THREE.Points(ffGeo, ffMat); fireflies.frustumCulled = false; scene.add(fireflies);
 let beamPulse = 0;
 
+
+// ---------- leaderboard (name / days / play time, top 20, anti-tamper) ----------
+// Stored as base64 JSON in localStorage; every entry is signed with a salted
+// hash and plausibility-checked on load, so naive F12 edits are rejected.
+// Honest limit: a static page has no backend, so a determined user who reads
+// this code can forge entries — this deters casual tampering only.
+const BOARD_KEY = 'tide-light-leaderboard-v1';
+const BOARD_SALT = 'tide-light-keeper::fog::v1';
+function boardHash(str) { // cyrb53, salted
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  const full = BOARD_SALT + '|' + str;
+  for (let i = 0; i < full.length; i++) {
+    const ch = full.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+}
+const signEntry = e => boardHash([e.n, e.d, e.t, e.k, e.s, e.ts].join('|'));
+const b64encode = str => btoa(String.fromCharCode(...new TextEncoder().encode(str)));
+const b64decode = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+function validEntry(e) {
+  return e && typeof e.n === 'string' && e.n.length >= 1 && e.n.length <= 16
+    && Number.isInteger(e.d) && e.d >= 1 && e.d <= 10000
+    && Number.isFinite(e.t) && e.t >= 10 && e.t <= 7 * 24 * 3600
+    && e.t >= e.d * 5                       // a day cannot be survived in <5 s
+    && Number.isInteger(e.k) && e.k >= 0 && e.k <= e.d * 600
+    && Number.isFinite(e.s) && e.s >= 0 && e.s <= e.d * 200000
+    && Number.isFinite(e.ts) && e.ts > 0 && e.ts <= Date.now() + 86400000
+    && e.sig === signEntry(e);
+}
+function loadBoard() {
+  try {
+    const raw = localStorage.getItem(BOARD_KEY);
+    if (!raw) return [];
+    const data = JSON.parse(b64decode(raw));
+    if (!data || data.v !== 1 || !Array.isArray(data.entries)) return [];
+    return data.entries.filter(validEntry)
+      .sort((a, b) => b.d - a.d || b.t - a.t || b.s - a.s).slice(0, 100);
+  } catch (e) { return []; } // tampered / corrupt storage reads as empty
+}
+function saveBoard(entries) {
+  try { localStorage.setItem(BOARD_KEY, b64encode(JSON.stringify({ v: 1, entries }))); } catch (e) {}
+}
+const fmtTime = sec => {
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), ss = sec % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
+    : `${m}:${String(ss).padStart(2, '0')}`;
+};
+let boardOpen = loadPref('tide-light-board-open', true);
+function renderBoard() {
+  $('boardTitle').textContent = t('boardTitle');
+  $('boardNameLbl').textContent = t('boardName');
+  $('boardDaysLbl').textContent = t('boardDays');
+  $('boardTimeLbl').textContent = t('boardTime');
+  $('boardChev').textContent = boardOpen ? '▾' : '▸';
+  $('boardToggle').setAttribute('aria-expanded', boardOpen ? 'true' : 'false');
+  $('boardBody').classList.toggle('hidden', !boardOpen);
+  const entries = loadBoard().slice(0, 20);
+  const list = $('boardList');
+  list.textContent = '';
+  entries.forEach((e, i) => {
+    const row = document.createElement('div');
+    row.className = 'boardRow' + (e.ts === S.lastRecordTs ? ' me' : '');
+    const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.n; nm.title = e.n;
+    const dy = document.createElement('span'); dy.className = 'dy'; dy.textContent = e.d;
+    const tm = document.createElement('span'); tm.className = 'tm'; tm.textContent = fmtTime(e.t);
+    row.append(rk, nm, dy, tm); list.appendChild(row);
+  });
+  const empty = $('boardEmpty');
+  empty.textContent = t('boardEmpty');
+  empty.classList.toggle('hidden', entries.length > 0);
+}
+function recordRun(reason) {
+  if (S.runRecorded || S.elapsed < 10 || S.mode === 'title') return false;
+  S.runRecorded = true;
+  const entry = { n: (S.playerName || t('defaultKeeper')).slice(0, 16),
+    d: Math.max(1, S.night), t: Math.round(S.elapsed),
+    k: S.kills, s: Math.round(S.score), ts: Date.now() };
+  entry.sig = signEntry(entry);
+  if (!validEntry(entry)) return false;
+  const entries = loadBoard(); entries.push(entry);
+  entries.sort((a, b) => b.d - a.d || b.t - a.t || b.s - a.s);
+  saveBoard(entries.slice(0, 100));
+  S.lastRecordTs = entry.ts;
+  renderBoard();
+  if (reason !== 'unload') toast(t('recorded', { name: entry.n, d: entry.d, time: fmtTime(entry.t) }), 3.2);
+  return true;
+}
+// name entry: asked on every entry into a run, max 16 chars, prefilled
+function showNamePrompt() {
+  S.mode = 'name'; cancelBuildMode();
+  $('titleScreen').classList.add('hidden'); $('pauseScreen').classList.add('hidden');
+  $('endScreen').classList.add('hidden'); $('hud').classList.add('hidden');
+  const input = $('nameInput');
+  let last = '';
+  try { last = localStorage.getItem('tide-light-player-name') || ''; } catch (e) {}
+  input.value = (last || S.playerName || '').slice(0, 16);
+  $('nameCount').textContent = `${input.value.length} / 16`;
+  $('nameScreen').classList.remove('hidden');
+  setTimeout(() => { input.focus(); input.select(); }, 30);
+}
+function confirmName() {
+  const input = $('nameInput');
+  const name = input.value.replace(/[<>"'`]/g, '').trim().slice(0, 16) || t('defaultKeeper');
+  S.playerName = name;
+  try { localStorage.setItem('tide-light-player-name', name); } catch (e) {}
+  $('nameScreen').classList.add('hidden');
+  initAudio(); resetRun();
+}
+
 // ---------- HUD ----------
 const buildBtns = [];
 {
@@ -942,6 +1399,7 @@ const scaleCost = (base, mul) => Object.fromEntries(
 const lhUpgradeCost = () => scaleCost(BUILD_DEFS[2].cost, Math.pow(1.45, S.lhLevel));
 const keeperUpgradeCost = () => scaleCost(BUILD_DEFS[3].cost, Math.pow(1.42, S.keeperLevel));
 const padUpgradeCost = (def, level) => scaleCost(def.cost, 1.3 * Math.pow(1.55, level - 1));
+function expandCost() { return scaleCost(BUILD_DEFS[4].cost, Math.pow(1.65, S.extraPads)); }
 function nextLightStats() {
   const L = S.lhLevel;
   return { r: Math.min(23, S.lightR + Math.max(0.25, 1.7 * Math.pow(0.82, L))),
@@ -969,7 +1427,7 @@ function refreshHUD() {
     $('phase').textContent = t('day', { n: S.night });
     $('timer').textContent = `${mm}:${String(ss).padStart(2, '0')}`;
     $('waveInfo').textContent = '';
-    $('objective').textContent = S.buildMode ? t('objBuild')
+    $('objective').textContent = S.buildMode ? t(S.buildMode === 'expand' ? 'objExpand' : 'objPlace')
       : (S.autoNight && S.autoCountdown !== null)
         ? t('objAuto', { s: Math.max(0, Math.ceil(S.autoCountdown)) })
         : t('objDay', { n: S.night });
@@ -978,7 +1436,7 @@ function refreshHUD() {
     $('phase').textContent = t('night', { n: S.night });
     $('timer').textContent = '';
     $('waveInfo').textContent = t('remaining', { n: left });
-    $('objective').textContent = t('objNight');
+    $('objective').textContent = S.buildMode ? t(S.buildMode === 'expand' ? 'objExpand' : 'objPlace') : t('objNight');
   }
   $('startNightBtn').classList.toggle('hidden', S.phase !== 'day');
   BUILD_DEFS.forEach((def, i) => {
@@ -999,6 +1457,11 @@ function refreshHUD() {
         r1: S.flareRange.toFixed(1), r2: nx.range.toFixed(1),
         splash: S.keeperLevel + 1 >= 3 ? t('splash') : '' });
     }
+    if (def.id === 'expand') {
+      cost = expandCost();
+      pips = S.extraPads >= 5 ? 'MAX 5/5' : `${S.extraPads}/5`;
+      desc = S.extraPads >= 5 ? L().build.expand.descMax : L().build.expand.desc;
+    }
     if (def.id === 'barricade' || def.id === 'lamp') {
       const built = pads.filter(p => p.building && p.building.kind === (def.id === 'lamp' ? 'lamp' : 'barricade'));
       pips = built.length ? built.map(p => `Lv.${p.building.level}`).join(' · ') : t('noneBuilt');
@@ -1011,8 +1474,8 @@ function refreshHUD() {
       return `<span class="${ok ? 'have' : 'missing'}">${RES_META[k].icon} ${S.res[k]}/${v}${ok ? '' : ` (−${v - S.res[k]})`}</span>`;
     }).join('');
     if (b._lastCost !== costHtml) { b._lastCost = costHtml; b._costEl.innerHTML = costHtml; }
-    const afford = canAfford(cost);
-    b.disabled = false; // endless upgrades: no MAX state
+    const afford = canAfford(cost) && !(def.id === 'expand' && S.extraPads >= 5);
+    b.disabled = def.id === 'expand' && S.extraPads >= 5; // only Expand caps (at +5)
     b.classList.toggle('affordable', afford && !b.disabled);
     b.classList.toggle('unaffordable', !afford);
     b.classList.toggle('selected', S.buildMode === def.id);
@@ -1040,6 +1503,7 @@ function refreshHUD() {
     $('bossFill').style.width = clamp(S.boss.hp / S.boss.maxHp * 100, 0, 100) + '%';
     $('bossHp').textContent = Math.ceil(S.boss.hp);
   }
+  refreshSelPanel();
 }
 
 // ---------- building ----------
@@ -1048,8 +1512,9 @@ function selectBuild(i) {
   const def = BUILD_DEFS[i];
   initAudio();
   if (def.id === 'lighthouse' || def.id === 'keeper') { applyUpgrade(def); return; }
-  S.buildMode = S.buildMode === def.id ? null : def.id;
-  tone(600, 0.07, 'sine', 0.08);
+  if (def.id === 'expand' && S.extraPads >= 5) { sfx.denied(); toast(t('expandMax')); return; }
+  S.buildMode = S.buildMode === def.id ? null : def.id; // re-click cancels
+  tone(S.buildMode ? 720 : 440, 0.07, 'sine', 0.08);
   refreshHUD();
 }
 function applyUpgrade(def) {
@@ -1073,9 +1538,9 @@ function applyUpgrade(def) {
     toast(t('flareUp', { n: S.keeperLevel, d: S.flareDmg }));
     burst(P.pos.x, 1.6, P.pos.z, 18, 1.6, 2.6);
     spawnFx(FX.heal, P.pos.x, 1.8, P.pos.z, 3.4, 0.9, 0xa7f3d0, { vy: 1.2 }); spawnPixel('mana', P.pos.x, 1.9, P.pos.z, 4.2, { dur: 1.1 });
-    spawnFx(FX.flare, P.pos.x, 1.8, P.pos.z, 3 + S.keeperLevel * 0.7, 0.65,
-      FLARE_TIERS[clamp(S.keeperLevel, 0, 5)], { spin: 3 });
-    spawnRing(P.pos.x, P.pos.z, 3.2, FLARE_TIERS[clamp(S.keeperLevel, 0, 5)], 0.7);
+    spawnFx(FX.flare, P.pos.x, 1.8, P.pos.z, 3 + fxGrow(S.keeperLevel) * 0.55, 0.65,
+      flareColor(S.keeperLevel), { spin: 3 });
+    spawnRing(P.pos.x, P.pos.z, 3.2, flareColor(S.keeperLevel), 0.7);
   }
   S.built++; refreshHUD();
 }
@@ -1087,28 +1552,94 @@ function tryBuildAtPad(pad) {
     const b = pad.building;
     const bDef = BUILD_DEFS.find(d => d.id === b.kind);
     const cost = padUpgradeCost(bDef, b.level);
-    if (!canAfford(cost)) { toast(t('upgradeNeeds', { cost: costText(cost), missing: missingText(cost) })); sfx.denied(); return true; }
+    if (!canAfford(cost)) { toast(t('upgradeNeeds', { cost: costText(cost), missing: missingText(cost) })); sfx.denied(); return 'denied'; }
     pay(cost); b.level++;
+    for (const [k, v] of Object.entries(cost)) b.invested[k] = (b.invested[k] || 0) + v;
     if (b.kind === 'barricade') { b.maxHp += 110 + (b.level - 2) * 35; b.hp = b.maxHp; }
     else { b.dmg += 9 + (b.level - 2) * 3;
       b.range = Math.min(22, b.range + Math.max(0.35, 1.6 * Math.pow(0.85, b.level - 2)));
       b.maxHp += 45; b.hp = b.maxHp; }
     S.built++; sfx.build(); sfx.upgrade(); burst(pad.x, 1.6, pad.z, 22);
-    spawnFx(FX.heal, pad.x, 2.0, pad.z, 3.6, 0.85, 0xa7f3d0, { vy: 1 }); spawnPixel('mana', pad.x, 2.0, pad.z, 4.4, { dur: 1.1 });
+    spawnFx(FX.heal, pad.x, 2.0, pad.z, 3.6 + tierOf(b.level) * 0.9, 0.85, 0xa7f3d0, { vy: 1 }); spawnPixel('mana', pad.x, 2.0, pad.z, 4.4 + tierOf(b.level) * 1.1, { dur: 1.1 });
     spawnRing(pad.x, pad.z, 3.4, 0x7cfc9a, 0.7);
     toast(t('upgradedTo', { icon: bDef.icon, name: buildName(bDef), n: b.level }));
-    refreshPadVisual(pad); refreshHUD(); return true;
+    refreshPadVisual(pad); refreshHUD(); return 'upgraded';
   }
-  if (!canAfford(def.cost)) { toast(t('needCost', { cost: costText(def.cost), missing: missingText(def.cost) })); sfx.denied(); return true; }
+  if (!canAfford(def.cost)) { toast(t('needCost', { cost: costText(def.cost), missing: missingText(def.cost) })); sfx.denied(); return 'denied'; }
   pay(def.cost);
   pad.building = def.id === 'barricade'
-    ? { kind: 'barricade', level: 1, hp: 170, maxHp: 170 }
-    : { kind: 'lamp', level: 1, hp: 120, maxHp: 120, dmg: 15, range: 11.5, cd: 0 };
+    ? { kind: 'barricade', level: 1, hp: 170, maxHp: 170, invested: { ...def.cost } }
+    : { kind: 'lamp', level: 1, hp: 120, maxHp: 120, dmg: 15, range: 11.5, cd: 0, invested: { ...def.cost } };
   S.built++; sfx.build(); burst(pad.x, 1.4, pad.z, 24);
   spawnFx(FX.burst, pad.x, 1.8, pad.z, 3.8, 0.55, 0xffd166); spawnPixel('collect', pad.x, 1.9, pad.z, 3.8, { dur: 0.95 });
   spawnRing(pad.x, pad.z, 3.6, 0xffd166, 0.75);
   toast(t('builtToast', { icon: def.icon, name: buildName(def) }));
-  refreshPadVisual(pad); refreshHUD(); return true;
+  refreshPadVisual(pad); refreshHUD(); return 'built';
+}
+// After placing: keep the ghost armed while still affordable (place several
+// in a row; right-click/Esc/re-click cancels). Upgrade or broke: deselect.
+function placeExpandPad() {
+  if (S.extraPads >= 5) { toast(t('expandMax')); cancelBuildMode(); return; }
+  if (!expandValidAt(ghostX, ghostZ)) { toast(t('padInvalid')); sfx.denied(); return; }
+  const cost = expandCost();
+  if (!canAfford(cost)) { toast(t('needCost', { cost: costText(cost), missing: missingText(cost) })); sfx.denied(); return; }
+  pay(cost);
+  const pad = createPad(ghostX, ghostZ, true);
+  S.extraPads++; S.built++;
+  sfx.build(); sfx.upgrade(); burst(pad.x, 1.2, pad.z, 26);
+  spawnFx(FX.burst, pad.x, 1.6, pad.z, 4.2, 0.6, 0x7dd3fc);
+  spawnPixel('collect', pad.x, 1.8, pad.z, 4.2, { dur: 1.0 });
+  spawnRing(pad.x, pad.z, 3.8, 0x7dd3fc, 0.8);
+  toast(t('padPlaced', { n: S.extraPads }), 2.6);
+  if (S.extraPads >= 5 || !canAfford(expandCost())) cancelBuildMode();
+  refreshHUD();
+}
+function afterBuild(result, shiftKey) {
+  if (!result || result === 'denied') return;
+  const def = BUILD_DEFS.find(d => d.id === S.buildMode);
+  if (result === 'upgraded' || !def || (!shiftKey && !canAfford(def.cost))) cancelBuildMode();
+  refreshHUD();
+}
+
+// ---------- selected building: upgrade / recycle at 70% refund ----------
+let selectedPad = null;
+const refundOf = b => Object.fromEntries(
+  Object.entries(b.invested || {}).map(([k, v]) => [k, Math.floor(v * 0.7)]));
+const refundText = b => Object.entries(refundOf(b)).filter(([, v]) => v > 0)
+  .map(([k, v]) => `+${RES_META[k].icon}${v}`).join(' ') || '+0';
+function refreshSelPanel() {
+  const panel = $('selPanel');
+  if (!selectedPad || !selectedPad.building || S.mode !== 'playing') {
+    panel.classList.add('hidden'); if (selectedPad && !selectedPad.building) selectedPad = null; return;
+  }
+  const b = selectedPad.building;
+  const bDef = BUILD_DEFS.find(d => d.id === b.kind);
+  $('selName').textContent = `${bDef.icon} ${buildName(bDef)} Lv.${b.level}`;
+  $('selUpgradeBtn').textContent = t('selUpgrade', { cost: costText(padUpgradeCost(bDef, b.level)) });
+  $('recycleBtn').textContent = t('recycle', { refund: refundText(b) });
+  panel.classList.remove('hidden');
+}
+function selectPad(pad) {
+  selectedPad = pad;
+  if (pad) { tone(560, 0.06, 'sine', 0.07); spawnRing(pad.x, pad.z, 2.6, 0xffd166, 0.5); }
+  refreshSelPanel(); refreshHUD();
+}
+function recycleSelected() {
+  if (!selectedPad || !selectedPad.building) return;
+  const pad = selectedPad, b = pad.building;
+  const bDef = BUILD_DEFS.find(d => d.id === b.kind);
+  const refund = refundOf(b), label = refundText(b);
+  pad.building = null; selectedPad = null;
+  refreshPadVisual(pad);
+  Object.entries(refund).forEach(([k, v], i) => {
+    if (v > 0) { gainRes(k, v); spawnDropLabel(k, v, pad.x, pad.z, i * 0.15, i); }
+  });
+  sfx.build(); burst(pad.x, 1.4, pad.z, 24, 2.4, 3.2);
+  spawnFx(FX.poof, pad.x, 1.4, pad.z, 3.6, 0.8, 0xfca5a5, { normal: true, vy: 1.3 });
+  spawnPixel('collect', pad.x, 1.8, pad.z, 3.8, { dur: 0.95 });
+  spawnRing(pad.x, pad.z, 3.4, 0xf87171, 0.7);
+  toast(t('recycled', { name: buildName(bDef), refund: label }), 2.8);
+  refreshSelPanel(); refreshHUD();
 }
 
 // ---------- phases ----------
@@ -1149,6 +1680,8 @@ function endRun(won) {
   if (S.nightsDone > bestNights) { bestNights = S.nightsDone;
     try { localStorage.setItem('tide-light-best-nights', String(bestNights)); } catch (e) {} }
   S.score += S.kills * 0 + Math.max(0, Math.round(S.lhHp)) + S.built * 50;
+  cancelBuildMode();
+  recordRun('end');
   S.endWon = won; renderEndText();
   $('stScore').textContent = S.score.toLocaleString();
   $('stNights').textContent = S.nightsDone;
@@ -1167,16 +1700,23 @@ function resetRun() {
   dropPool.forEach(f => { f.active = false; f.sp.visible = false; });
   $('floaters').innerHTML = '';
   projectiles.forEach(p => { p.active = false; p.mesh.visible = false; });
+  spits.forEach(p => { p.active = false; p.mesh.visible = false; });
   pads.forEach(p => { p.building = null; refreshPadVisual(p); });
+  while (pads.length > 8) { const p = pads.pop();
+    scene.remove(p.ring); scene.remove(p.disc);
+    p.ring.geometry.dispose(); p.ring.material.dispose();
+    p.disc.geometry.dispose(); p.disc.material.dispose(); }
+  selectedPad = null;
   nodes.forEach(n => { n.charges = 2; n.group.visible = true; });
   Object.assign(S, { mode: 'playing', phase: 'day', night: 1, timer: DAY_LEN, elapsed: 0,
     res: { wood: 18, stone: 10, oil: 6 }, lhHp: 300, lhMax: 300, plHp: 100, plMax: 100,
     lightR: 10.5, lightDps: 5, lhLevel: 0, keeperLevel: 0,
     flareDmg: 24, flareRange: 13, playerSpeed: 7.2, kills: 0, built: 0, score: 0,
     autoCountdown: S.autoNight ? 5 : null, dayTimerBeforeAuto: DAY_LEN,
-    nightsDone: 0, spawnQueue: [], boss: null, buildMode: null, gather: null, respawnT: 0 });
+    nightsDone: 0, spawnQueue: [], boss: null, buildMode: null, gather: null, respawnT: 0,
+    runRecorded: false, lastRecordTs: 0, extraPads: 0, seenTypes: {} });
   P.pos.set(4.5, 0, 5.5); player.visible = true;
-  $('bossWrap').classList.add('hidden');
+  $('bossWrap').classList.add('hidden'); $('nameScreen').classList.add('hidden'); renderBoard();
   $('endScreen').classList.add('hidden'); $('pauseScreen').classList.add('hidden');
   $('titleScreen').classList.add('hidden'); $('hud').classList.remove('hidden');
   toast(t('day1'), 3.4);
@@ -1194,22 +1734,26 @@ function updateMouseWorld() {
   if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) { mouse.wx = hitPoint.x; mouse.wz = hitPoint.z; }
 }
 addEventListener('keydown', e => {
+  if (!$('nameScreen').classList.contains('hidden')) return; // typing a name
   const k = e.key.toLowerCase();
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   keys.add(k);
-  if (S.mode === 'ended' && k === 'r') { initAudio(); resetRun(); return; }
+  if (S.mode === 'ended' && k === 'r') { initAudio(); showNamePrompt(); return; }
   if (k === 'm') { toggleMute(); return; }
-  if (S.mode === 'title' && (k === 'enter' || k === ' ')) { initAudio(); resetRun(); return; }
+  if (S.mode === 'title' && (k === 'enter' || k === ' ')) { initAudio(); showNamePrompt(); return; }
   if (k === 'p' || k === 'escape') {
-    if (S.buildMode && k === 'escape') { S.buildMode = null; refreshHUD(); return; }
+    if (S.buildMode && k === 'escape') { cancelBuildMode(); return; }
     togglePause(); return;
   }
   if (S.mode !== 'playing') return;
-  if (k >= '1' && k <= '4') selectBuild(Number(k) - 1);
+  if (k >= '1' && k <= '5') selectBuild(Number(k) - 1);
   if (k === 'n') startNight();
   if (k === 'f') toggleAutoFire();
   if (k === 'g') toggleAutoNight();
   if (k === 'e') interact();
+  if (k === 'x') recycleSelected();
+  if (k === 'u' && selectedPad) { const keep = S.buildMode; S.buildMode = selectedPad.building.kind;
+    tryBuildAtPad(selectedPad); S.buildMode = keep; refreshSelPanel(); refreshHUD(); }
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('mousemove', e => {
@@ -1218,12 +1762,16 @@ addEventListener('mousemove', e => {
 renderer.domElement.addEventListener('mousedown', e => {
   initAudio(); updateMouseWorld();
   if (S.mode !== 'playing') return;
-  if (e.button === 2) { S.buildMode = null; refreshHUD(); return; }
+  if (e.button === 2) { cancelBuildMode(); selectPad(null); return; } // right-click cancels
   if (e.button !== 0) return;
+  const occupied = !S.buildMode && pads.find(p => p.building && dist2(mouse.wx, mouse.wz, p.x, p.z) < 3.0 * 3.0);
+  if (occupied) { selectPad(occupied); return; }
+  if (selectedPad) selectPad(null);
   mouse.down = true;
+  if (S.buildMode === 'expand') { updateGhost(performance.now() / 1000); placeExpandPad(); return; }
   if (S.buildMode) {
-    const pad = pads.find(p => dist2(mouse.wx, mouse.wz, p.x, p.z) < 3.2 * 3.2);
-    if (pad) { tryBuildAtPad(pad); return; }
+    const pad = ghostPad || pads.find(p => dist2(mouse.wx, mouse.wz, p.x, p.z) < 3.2 * 3.2);
+    if (pad) { afterBuild(tryBuildAtPad(pad), e.shiftKey); return; }
     toast(t('clickPad')); return;
   }
   shoot();
@@ -1255,7 +1803,7 @@ function interact() {
   // build at nearby pad first if a build mode is selected
   if (S.buildMode) {
     const pad = pads.find(p => dist2(P.pos.x, P.pos.z, p.x, p.z) < 3.4 * 3.4);
-    if (pad) { tryBuildAtPad(pad); return; }
+    if (pad) { afterBuild(tryBuildAtPad(pad), false); return; }
   }
   const n = nearestNode();
   if (n && !S.gather) S.gather = { node: n, t: 0, need: 1.15 };
@@ -1305,8 +1853,12 @@ function autoShoot() {
 }
 
 // ---------- combat ----------
-function damageMonster(m, dmg) {
+function damageMonster(m, dmg, source = 'flare') {
   if (m.dead) return;
+  if (m.type === 'shield' && source !== 'light') { // armor: shots chip, light burn is full
+    dmg *= 0.35;
+    if (Math.random() < 0.5) spawnFx(FX.spark, m.x, 1.3 * m.def.scale, m.z, 1.3, 0.28, 0xfbbf24);
+  }
   m.hp -= dmg; m.flash = 0.12;
   if (m.hp <= 0) {
     m.dead = true; S.kills++; S.score += m.score;
@@ -1321,6 +1873,15 @@ function damageMonster(m, dmg) {
     if (m.type === 'boss' || m.type === 'brute') { spawnRing(m.x, m.z, m.type === 'boss' ? 10 : 4.5, 0xf472b6, 0.9); sfx.explosion(); }
     sfx.die();
     if (m.type === 'boss') { $('bossWrap').classList.add('hidden'); toast(t('bossBanished'), 3.4); S.boss = null; }
+    if (m.type === 'splitter') { // splits into minis (respecting concurrent cap)
+      const alive = monsters.reduce((a, o) => a + (o.dead ? 0 : 1), 0);
+      const n = Math.max(0, Math.min(3, MAX_ALIVE - alive));
+      for (let i = 0; i < n; i++) {
+        const mini = spawnMonster('mini', m.x + rand(-1.1, 1.1), m.z + rand(-1.1, 1.1));
+        mini.spawnT = 0.15;
+      }
+      spawnPixel('poof', m.x, 1.6, m.z, 5, { dur: 0.8, normal: true, vy: 1.2 });
+    }
     disposeMonster(m);
     // resource drops keep the economy moving at night; label at the corpse
     // shows exactly what was granted (boss: three lines, brute: bigger chance)
@@ -1396,7 +1957,55 @@ function update(dt, t) {
   foam.scale.setScalar(1 + Math.sin(t * 0.9) * 0.012);
   foam.material.opacity = 0.25 + Math.sin(t * 0.9) * 0.1;
   nodes.forEach((n, i) => { if (n.charges > 0) { n.marker.position.y = 2.1 + Math.sin(t * 2.2 + i) * 0.18; n.marker.rotation.y = t * 1.8; } });
-  pads.forEach((p, i) => { if (!p.building) p.ring.material.opacity = 0.55 + Math.sin(t * 3 + i) * 0.25; });
+  pads.forEach((p, i) => {
+    if (!p.building) p.ring.material.opacity = 0.55 + Math.sin(t * 3 + i) * 0.25;
+    if (p.visual && p.visual.userData.spin)
+      p.visual.userData.spin.forEach((o, j) => { if (o.userData.baseY === undefined) o.userData.baseY = o.position.y;
+        o.rotation.y = t * (1.4 + j * 0.35); o.position.y = o.userData.baseY + Math.sin(t * 3 + j * 1.7) * 0.07; });
+    const isGhostPad = ghostPad === p && S.buildMode;
+    p.ring.material.color.set(isGhostPad ? (ghostValid ? 0x4ade80 : 0xf87171) : 0xffd166);
+    if (isGhostPad) p.ring.material.opacity = 0.95;
+  });
+  updateGhost(t);
+  // lighthouse growth: halo rings, beam width/colour, lamp intensity by level
+  {
+    const tier = tierOf(S.lhLevel), glow = flareColor(S.lhLevel);
+    lhHalos.forEach((halo, i) => {
+      halo.visible = S.lhLevel >= 2 + i * 3;
+      if (halo.visible) {
+        halo.rotation.z = t * (0.7 + i * 0.45) * (i ? -1 : 1);
+        halo.scale.setScalar(1 + Math.min(S.lhLevel, 18) * 0.045 + Math.sin(t * 2.2 + i) * 0.04);
+        halo.material.color.set(glow);
+        halo.material.opacity = 0.34 + tier * 0.1 + beamPulse * 0.3;
+      }
+    });
+    beams.scale.set(1, 1 + Math.min(S.lhLevel, 16) * 0.05, 1 + Math.min(S.lhLevel, 16) * 0.05);
+    beamMat.color.set(S.lhLevel >= 3 ? glow : 0xffd98a);
+    if (lhLampMat) lhLampMat.emissiveIntensity = 1.6 + Math.min(S.lhLevel, 20) * 0.16 + beamPulse * 1.4;
+    lightRing.material.color.set(S.lhLevel >= 3 ? glow : 0xffd166);
+    lhLight.color.set(S.lhLevel >= 3 ? glow : 0xffb84d);
+    lhLight.intensity *= 1 + Math.min(S.lhLevel, 18) * 0.035;
+  }
+  // keeper growth: aura ring, hat crystal, lantern size/colour
+  {
+    const tier = tierOf(S.keeperLevel);
+    keeperAura.visible = S.mode === 'playing' && S.respawnT <= 0 && S.keeperLevel >= 2;
+    if (keeperAura.visible) {
+      keeperAura.position.set(P.pos.x, 0.13, P.pos.z);
+      keeperAura.scale.setScalar(1.15 + tier * 0.34 + Math.sin(t * 3.2) * 0.07);
+      keeperAura.material.color.set(flareColor(S.keeperLevel));
+      keeperAura.material.opacity = 0.3 + tier * 0.09;
+    }
+    keeperCrystal.visible = S.keeperLevel >= 3;
+    if (keeperCrystal.visible) {
+      keeperCrystal.rotation.y = t * 2.6;
+      keeperCrystal.position.y = 2.38 + Math.sin(t * 2.8) * 0.06;
+      keeperCrystal.scale.setScalar(1 + tier * 0.28);
+      keeperCrystal.material = tier >= 4 ? M.whiteGlow : tier >= 3 ? M.violetGlow : M.cyanGlow;
+    }
+    if (player.userData.lantern)
+      player.userData.lantern.scale.setScalar(1 + Math.min(S.keeperLevel, 16) * 0.07);
+  }
 
   // camera: gentle follow, readable arena view
   const fx = S.mode === 'title' ? Math.sin(t * 0.12) * 5 : P.pos.x * 0.34;
@@ -1507,7 +2116,7 @@ function update(dt, t) {
     let best = null, bd = bld.range * bld.range;
     for (const m of monsters) { if (m.dead) continue;
       const d = dist2(pad.x, pad.z, m.x, m.z); if (d < bd) { bd = d; best = m; } }
-    if (best) { fireProjectile(pad.x, 3.0, pad.z, best.x, best.z, 26, bld.dmg, 'turret', bld.level);
+    if (best) { fireProjectile(pad.x, (pad.visual && pad.visual.userData.muzzleY) || 3.0, pad.z, best.x, best.z, 26, bld.dmg, 'turret', bld.level);
       bld.cd = Math.max(0.34, 0.95 - (bld.level - 1) * 0.14); toneThrottled('turret', 75, 880, 0.09, 'triangle', 0.045, -300); }
   }
 
@@ -1524,7 +2133,31 @@ function update(dt, t) {
     }
     const dLh = Math.hypot(m.x, m.z);
     const inLight = dLh < S.lightR;
-    if (inLight && S.phase === 'night') { damageMonster(m, S.lightDps * dt);
+    if (m.type === 'healer' && S.phase === 'night') {
+      m.healCd -= dt;
+      if (m.group.userData.halo) m.group.userData.halo.rotation.z = t * 2.4;
+      if (m.healCd <= 0) {
+        m.healCd = 2.0;
+        let healed = 0;
+        for (const o of monsters) {
+          if (o === m || o.dead || o.type === 'boss' || o.spawnT > 0) continue;
+          if (dist2(m.x, m.z, o.x, o.z) < 6.5 * 6.5 && o.hp < o.maxHp) {
+            o.hp = Math.min(o.maxHp, o.hp + 10 + S.night * 1.6); healed++;
+            spawnFx(FX.heal, o.x, 1.5 * o.def.scale, o.z, 1.9, 0.7, 0xffd6ff, { vy: 1.1 });
+          }
+        }
+        if (healed) { spawnRing(m.x, m.z, 6.5, 0xffd6ff, 0.7); toneThrottled('heal', 400, 980, 0.16, 'sine', 0.04, 220); }
+      }
+    }
+    let rangedHold = false;
+    if (m.type === 'spitter' && S.phase === 'night' && dLh <= 11) {
+      rangedHold = true; // stops at range and lobs spit (telegraphed arc)
+      m.spitCd -= dt;
+      if (m.spitCd < 0.5 && Math.random() < dt * 10)
+        spawnFx(FX.spark, m.x, 1.5 * m.def.scale, m.z, 1.2, 0.3, 0xd9f99d, { vy: 0.8 });
+      if (m.spitCd <= 0) { fireSpit(m); m.spitCd = 2.4; }
+    }
+    if (inLight && S.phase === 'night') { damageMonster(m, S.lightDps * dt, 'light');
       if (Math.random() < dt * 2.2) spawnFx(FX.spark, m.x, 1.4 * m.def.scale, m.z, 1.2, 0.35, 0xffd166, { vy: 1.2 }); }
     if (m.dead) continue;
     m.atkCd -= dt; m.flash = Math.max(0, m.flash - dt);
@@ -1540,7 +2173,8 @@ function update(dt, t) {
     if (!attack && S.respawnT <= 0 && dPl < 2.6) { tx = P.pos.x; tz = P.pos.z; attack = { kind: 'player' }; }
     const dx = tx - m.x, dz = tz - m.z, dd = Math.hypot(dx, dz) || 1;
     const reach = attack ? (attack.kind === 'player' ? 1.55 : 2.0) : 3.6;
-    if (dd > reach) {
+    if (rangedHold) { /* hold position and spit */ }
+    else if (dd > reach) {
       const sp = m.speed * (inLight ? 0.52 : 1);
       m.x += dx / dd * sp * dt; m.z += dz / dd * sp * dt;
     } else if (m.atkCd <= 0) {
@@ -1552,7 +2186,7 @@ function update(dt, t) {
         if (bld) { bld.hp -= m.dmg; sfx.hit(); burst(attack.pad.x, 1.2, attack.pad.z, 7, 1.8, 2.4);
           spawnFx(FX.spark, attack.pad.x, 1.5, attack.pad.z, 1.9, 0.32, 0xffc38a);
           if (bld.hp <= 0) { toast(t(bld.kind === 'barricade' ? 'destroyedBarricade' : 'destroyedLamp'));
-            attack.pad.building = null; refreshPadVisual(attack.pad); } }
+            attack.pad.building = null; if (selectedPad === attack.pad) selectedPad = null; refreshPadVisual(attack.pad); } }
       }
       if (S.mode !== 'playing') return; // lighthouse fell mid-loop
     }
@@ -1573,29 +2207,29 @@ function update(dt, t) {
     p.trailT -= dt;
     if (p.trailT <= 0) { // glowing trail, pooled sprites only
       p.trailT = 0.06;
-      if (p.kind === 'turret') { spawnFx(FX.fireball, p.x, p.y, p.z, 1.15 + p.level * 0.3, 0.34, 0xffa050, { from: 0.85 });
-        spawnPixel('fireball', p.x, p.y, p.z, 1.9 + p.level * 0.45, { dur: 0.3, opacity: 0.9 }); }
-      else { spawnFx(FX.flare, p.x, p.y, p.z, 1.25 + p.level * 0.5, 0.36,
-        FLARE_TIERS[clamp(p.level, 0, 5)], { from: 0.85, spin: 4 });
-        spawnPixel('fireball', p.x, p.y, p.z, 1.7 + p.level * 0.55, { dur: 0.28, opacity: 0.88,
-          color: FLARE_TIERS[clamp(p.level, 0, 5)] }); }
+      if (p.kind === 'turret') { spawnFx(FX.fireball, p.x, p.y, p.z, 1.15 + fxGrow(p.level) * 0.26, 0.34, 0xffa050, { from: 0.85 });
+        spawnPixel('fireball', p.x, p.y, p.z, 1.9 + fxGrow(p.level) * 0.38, { dur: 0.3, opacity: 0.9 }); }
+      else { spawnFx(FX.flare, p.x, p.y, p.z, 1.25 + fxGrow(p.level) * 0.42, 0.36,
+        flareColor(p.level), { from: 0.85, spin: 4 });
+        spawnPixel('fireball', p.x, p.y, p.z, 1.7 + fxGrow(p.level) * 0.45, { dur: 0.28, opacity: 0.88,
+          color: flareColor(p.level) }); }
     }
     let consumed = p.life <= 0;
     if (!consumed) for (const m of monsters) {
       if (m.dead || m.spawnT > 0) continue;
       const rr = m.def.r + 0.35 + (p.kind === 'flare' ? p.level * 0.06 : 0);
       if (dist2(p.x, p.z, m.x, m.z) < rr * rr) {
-        damageMonster(m, p.dmg); sfx.hit(); burst(p.x, p.y, p.z, 8 + p.level * 3, 2, 2.6);
-        spawnPixel('hitSpark', p.x, p.y, p.z, 2.6 + p.level * 0.7, { dur: 0.5 });
-        if (p.kind === 'turret') spawnFx(FX.fireball, p.x, p.y, p.z, 2.2 + p.level * 0.6, 0.42, 0xffb066);
+        damageMonster(m, p.dmg, p.kind); sfx.hit(); burst(p.x, p.y, p.z, 8 + p.level * 3, 2, 2.6);
+        spawnPixel('hitSpark', p.x, p.y, p.z, 2.6 + fxGrow(p.level) * 0.55, { dur: 0.5 });
+        if (p.kind === 'turret') spawnFx(FX.fireball, p.x, p.y, p.z, 2.2 + fxGrow(p.level) * 0.5, 0.42, 0xffb066);
         else {
-          spawnFx(FX.burst, p.x, p.y, p.z, 2.4 + p.level * 0.85, 0.45, FLARE_TIERS[clamp(p.level, 0, 5)]);
+          spawnFx(FX.burst, p.x, p.y, p.z, 2.4 + fxGrow(p.level) * 0.65, 0.45, flareColor(p.level));
           if (p.level >= 3) { // splash from Lv.3, radius/dmg keep growing (capped)
             const sr = splashRadius(p.level);
-            spawnRing(p.x, p.z, sr, FLARE_TIERS[clamp(p.level, 0, 5)], 0.45);
+            spawnRing(p.x, p.z, sr, flareColor(p.level), 0.45);
             for (const o of monsters) {
               if (o === m || o.dead || o.spawnT > 0) continue;
-              if (dist2(p.x, p.z, o.x, o.z) < sr * sr) damageMonster(o, p.dmg * splashFrac(p.level));
+              if (dist2(p.x, p.z, o.x, o.z) < sr * sr) damageMonster(o, p.dmg * splashFrac(p.level), p.kind);
             }
           }
         }
@@ -1605,6 +2239,7 @@ function update(dt, t) {
     if (consumed) { p.active = false; p.mesh.visible = false; }
   }
 
+  updateSpits(dt);
   hudT -= dt;
   if (hudT <= 0) { hudT = 0.25; refreshHUD(); }
 }
@@ -1657,15 +2292,21 @@ function applyLang() {
     $('crashText').textContent = t('crashText');
     $('crashReloadBtn').textContent = t('crashReload');
   }
+  $('nameTitle').textContent = t('nameTitle');
+  $('nameText').textContent = t('nameText');
+  $('nameInput').placeholder = t('namePlaceholder');
+  $('nameStartBtn').textContent = t('nameStart');
+  $('nameBackBtn').textContent = t('nameBack');
+  renderBoard();
   renderEndText(); refreshHUD();
 }
 
 // ---------- wiring ----------
-$('playBtn').addEventListener('click', () => { initAudio(); resetRun(); });
+$('playBtn').addEventListener('click', () => { initAudio(); showNamePrompt(); });
 $('howBtn').addEventListener('click', () => { initAudio(); $('howto').classList.toggle('hidden'); tone(660, 0.08, 'sine', 0.08); });
 $('resumeBtn').addEventListener('click', togglePause);
-$('restartBtn1').addEventListener('click', () => { initAudio(); resetRun(); });
-$('againBtn').addEventListener('click', () => { initAudio(); resetRun(); });
+$('restartBtn1').addEventListener('click', () => { initAudio(); recordRun('exit'); showNamePrompt(); });
+$('againBtn').addEventListener('click', () => { initAudio(); showNamePrompt(); });
 $('pauseBtn').addEventListener('click', togglePause);
 $('muteBtn').addEventListener('click', () => { initAudio(); toggleMute(); });
 $('startNightBtn').addEventListener('click', () => { initAudio(); startNight(); });
@@ -1674,6 +2315,35 @@ $('hintToggle').addEventListener('click', () => {
   try { localStorage.setItem('tide-light-hint-open', hintOpen ? '1' : '0'); } catch (e) {}
   initAudio(); tone(660, 0.06, 'sine', 0.06); renderHint();
 });
+$('selClose').addEventListener('click', () => selectPad(null));
+$('recycleBtn').addEventListener('click', () => { initAudio(); recycleSelected(); });
+$('selUpgradeBtn').addEventListener('click', () => {
+  if (!selectedPad || !selectedPad.building) return;
+  initAudio();
+  const keep = S.buildMode; S.buildMode = selectedPad.building.kind;
+  tryBuildAtPad(selectedPad); S.buildMode = keep;
+  refreshSelPanel(); refreshHUD();
+});
+$('boardToggle').addEventListener('click', () => {
+  boardOpen = !boardOpen;
+  try { localStorage.setItem('tide-light-board-open', boardOpen ? '1' : '0'); } catch (e) {}
+  initAudio(); tone(660, 0.06, 'sine', 0.06); renderBoard();
+});
+$('nameStartBtn').addEventListener('click', confirmName);
+$('nameBackBtn').addEventListener('click', () => {
+  $('nameScreen').classList.add('hidden');
+  S.mode = 'title'; $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden');
+});
+$('nameInput').addEventListener('input', e => {
+  e.target.value = e.target.value.slice(0, 16);
+  $('nameCount').textContent = `${e.target.value.length} / 16`;
+});
+$('nameInput').addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Enter') confirmName();
+});
+addEventListener('beforeunload', () => recordRun('unload'));
+addEventListener('pagehide', () => recordRun('unload'));
 $('autoFireBtn').addEventListener('click', toggleAutoFire);
 $('autoNightBtn').addEventListener('click', toggleAutoNight);
 $('langBtn').addEventListener('click', () => {
@@ -1697,12 +2367,26 @@ window.__TIDE__ = { state: () => ({ mode: S.mode, phase: S.phase, night: S.night
   nightsDone: S.nightsDone, bestNights, timer: S.timer,
   composition: nightComposition(S.night), scaling: monsterScaling(S.night, 'basic'),
   bossScaling: monsterScaling(S.night, 'boss'), salvage: dawnSalvage(S.night),
-  pads: pads.map(p => p.building ? { kind: p.building.kind, level: p.building.level } : null),
+  pads: pads.map(p => p.building ? { kind: p.building.kind, level: p.building.level,
+    tier: p.visual ? p.visual.userData.tier : null } : null),
+  buildMode: S.buildMode, ghostVisible: !!(S.buildMode && ghosts[S.buildMode] && ghosts[S.buildMode].visible),
+  ghostPad: ghostPad ? pads.indexOf(ghostPad) : -1, ghostValid,
+  playerName: S.playerName, elapsed: Math.round(S.elapsed), runRecorded: S.runRecorded,
+  extraPads: S.extraPads, padCount: pads.length,
+  selectedPad: selectedPad ? pads.indexOf(selectedPad) : -1,
+  ghostX: Math.round(ghostX * 10) / 10, ghostZ: Math.round(ghostZ * 10) / 10,
+  board: loadBoard().slice(0, 20).map(e => ({ n: e.n, d: e.d, t: e.t })),
+  monsterTypes: monsters.filter(m => !m.dead).map(m => m.type),
+  spitsActive: spits.filter(p => p.active).length,
   pixelClonesCached: Object.values(pixelCloneCache).reduce((a, v) => a + v.length, 0),
   activeTones, crashed, res: { ...S.res },
   player: { x: +P.pos.x.toFixed(2), z: +P.pos.z.toFixed(2) },
   nodes: nodes.map(n => ({ type: n.type, x: +n.x.toFixed(2), z: +n.z.toFixed(2), charges: n.charges })) }) };
-if (new URLSearchParams(location.search).has('autostart')) resetRun();
+if (new URLSearchParams(location.search).has('autostart')) {
+  try { S.playerName = (localStorage.getItem('tide-light-player-name') || '').slice(0, 16); } catch (e) {}
+  if (!S.playerName) S.playerName = t('defaultKeeper');
+  resetRun();
+}
 
 // ---------- crash guard: never leave a silently frozen page ----------
 function showCrash(err) {

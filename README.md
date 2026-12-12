@@ -41,8 +41,13 @@ preserved in the file).
   `🔥 Flare Lv.x · DMG y · Range z | 🔦 Light Lv.w` readout. Build cards show **have/need** per
   resource (e.g. `🪵 12/8`), glow green when affordable, and mark shortfalls in red
   (`🛢️ 1/5 (−4)`). Walking up to a node shows `E — Gather 🪵 Wood +7 · you have 12`.
-- **🏗️ Build:** pick from the build bar (**1–4** or click), then click a glowing build
-  pad (or stand next to it and press **E**). Clicking an occupied pad upgrades it.
+- **🏗️ Build:** pick from the build bar (**1–5** or click). Barricade/Turret show a
+  **ghost preview following your cursor** — it snaps to the nearest pad, green when
+  placeable, red when occupied/unaffordable; click the pad to place (the ghost stays
+  armed while you can still afford another), **right-click / re-click the card / Esc
+  cancels**. Standing by a pad and pressing **E** also builds. Clicking an occupied
+  pad while in build mode upgrades it; clicking one with no build mode selected
+  opens its panel (below).
   Cards show current → next level (`Lv.3 → Lv.4`) and the next level's numbers.
   **Every upgrade is endless — there is no level cap.** Costs grow geometrically
   (lighthouse ×1.45/level, keeper ×1.42/level, pad upgrades ×1.55/level after the
@@ -56,6 +61,16 @@ preserved in the file).
     cap 23 ≈ island size), burn DPS grows ~18% per level forever, lighthouse max HP
     +25 and a repair (+65, +75, +85, …) on **every** upgrade, so endless runs stay
     sustainable.
+  - **5 Expand Plot / 增加物件格** (🪵14 🪨10 🛢️4, cost ×1.65 per extra pad) — adds
+    a new build pad on open ground (ghost preview, green = valid: on the grass,
+    clear of the lighthouse, other pads and gather nodes), **max +5 pads (8 → 13)**.
+    This is the one card with a MAX state; new pads work exactly like the originals.
+  - **♻️ Recycle (70% refund):** click a built barricade/turret to select it — the
+    panel shows its level, Upgrade cost, and **Recycle** with the exact refund:
+    **70% of all materials ever invested** (build + every upgrade), floored per
+    resource. Recycling frees the pad and credits the refund with floating labels.
+    Keys: `U` upgrade selected, `X` recycle selected. Lighthouse/Keeper upgrades
+    and extra pads themselves are not recyclable.
   - **4 Keeper Training** (🪨6 🛢️5) — flare DMG grows ~16% per level, **range**
     grows (diminishing, cap 24), fire interval shrinks (floor 0.13 s), keeper max HP
     +10, heal 40, slightly faster feet, **and the shot visibly upgrades**: bigger
@@ -88,8 +103,34 @@ preserved in the file).
   stay affordable. The run ends only when lighthouse HP reaches 0; the end screen
   shows nights survived, kills, score, buildings and your **best nights** record
   (localStorage). If the keeper falls, they relight at the lighthouse after 3 s.
-- Escalation: night 2 adds fast skitters, night 3 adds brutes, and on night 5
-  **the Fogmother** rises from the sea — then keeps coming back, stronger.
+- Escalation: night 2 adds fast skitters and **Spitters**, night 3 brutes and
+  **Splitters**, night 4 **Shieldbearers**, night 5 **the Fogmother** (then every
+  5 nights, stronger), and from night 6 **Fog Healers** join the endless mix.
+- **👾 Creature roster** (each with its own silhouette, portal tint and a
+  first-appearance toast; all scale with the endless multipliers):
+  Fogling (basic) · Darter (fast, finned) · Brute (horned tank) ·
+  **Spitter** (acid sac; stops at range and lobs telegraphed spit at the
+  lighthouse/buildings/keeper) · **Splitter** (twin-lobed; splits into 3 fast
+  **Minis** on death) · **Shieldbearer** (tower shield; flare/turret shots deal
+  only 35% through its armor, but lighthouse light burn is full damage — upgrade
+  the light) · **Fog Healer** (halo + cross staff; heals nearby allies, kill it
+  first) · **The Fogmother** (boss).
+- **🏆 Leaderboard (right side, collapsible):** every entry into a run asks your
+  keeper name (**max 16 characters**, prefilled with the last one). When the run
+  ends or you exit, the result is recorded automatically (once per run, runs
+  under 10 s are skipped): **name · days reached · play time**, sorted by days
+  desc, then play time desc, **top 20** shown in aligned columns with your latest
+  entry highlighted. Records live in localStorage as encoded JSON with a salted
+  checksum per entry plus plausibility checks, so naive F12 edits are rejected on
+  load. Honest limit: a static page has no backend, so this deters casual
+  tampering rather than making forgery impossible.
+- **⬆️ Growth visuals:** buildings/lighthouse/keeper change in tiers
+  (Lv.1–2 base, 3–4 reinforced, 5–7 radiant, 8–11 apex, 12+ mythic) — barricades
+  gain posts/planks/stone base/braces/rune crystals/banner/gold trim; turrets grow
+  a bigger lamp, side lamps, barrels, rotating crystal and halo; the lighthouse
+  gains halo rings and a wider, colour-shifting beam; the keeper gains an aura
+  ring, hat crystal and a bigger lantern, and flare colour keeps rotating past
+  Lv.5. Effect scales are capped for performance; colour/aura keep evolving.
 
 ### Controls
 
@@ -100,7 +141,10 @@ preserved in the file).
 | Click / `Space` | Fire flare toward mouse (hold to keep firing) |
 | `F` | Toggle auto-fire (default ON) |
 | `E` | Gather / build at nearby pad |
-| `1`–`4` | Select build / upgrade (endless levels) |
+| `1`–`5` | Select build / upgrade / expand plot (ghost preview) |
+| Right-click | Cancel build placement / deselect building |
+| Click building | Select it (upgrade / recycle panel) |
+| `U` / `X` | Upgrade / recycle selected building (70% refund) |
 | `N` | Start night early |
 | `G` | Toggle AUTO next night — 5 s countdown after dawn (default OFF) |
 | `P` / `Esc` | Pause (Esc cancels build mode first) |
@@ -112,7 +156,7 @@ In game, the same controls are listed as a vertical panel on the left side of
 the HUD (one row per key). Click its **⌨ Controls / 操作教學** header to
 collapse it to a small button or expand it again; the choice is remembered.
 The bottom build cards use fixed-height rows (title / level / per-resource
-cost / description) so all four cards stay aligned in English and Chinese.
+cost / description) so all five cards stay aligned in English and Chinese.
 
 ## Design notes
 
@@ -183,7 +227,10 @@ Built to the `opengame-performance` guidance:
 - Desktop mouse + keyboard only, per jam rules; no touch controls.
 - Headless verification ran on SwiftShader (software rendering), so real-laptop GPU
   frame rates are 未確認 until Jimmy playtests on his own machine.
-- No save/meta progression beyond the best-nights record; a run is self-contained
+- Leaderboard anti-tamper is deterrence only (see above): no backend, so a user
+  who reads the code can forge signed entries. Days = day/night number reached;
+  play time excludes pause.
+- No save/meta progression beyond the best-nights record and leaderboard; a run is self-contained
   and now lasts as long as the lighthouse holds.
 - Freeze fix (2026-12-12, Jimmy reported the screen freezing on night 5): pixelfx
   sheet textures are now cached per effect and reused instead of cloning +
