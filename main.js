@@ -77,17 +77,17 @@ const dropScale = n => 1.25 + Math.max(0, n - 5) * 0.35; // monster drop amounts
 function dropKind(n) {
   const late = Math.max(0, n - 5);
   const wWood = 3 + Math.min(3, late * 0.3), wStone = 2.2,
-    wOil = Math.max(0.7, 2.2 - late * 0.18);
+    wOil = Math.max(1.4, 2.2 - late * 0.09);
   let r = Math.random() * (wWood + wStone + wOil);
   if ((r -= wWood) < 0) return 'wood';
   if ((r -= wStone) < 0) return 'stone';
   return 'oil';
 }
 const dropAmount = (kind, base, n) => Math.max(1, Math.round(base * dropScale(n)
-  * (kind === 'wood' ? 1.35 : kind === 'oil' ? Math.max(0.45, 1 - Math.max(0, n - 5) * 0.06) : 1)));
+  * (kind === 'wood' ? 1.35 : kind === 'oil' ? Math.max(0.75, 1 - Math.max(0, n - 5) * 0.03) : 1)));
 function dawnSalvage(n) { // n = night just survived; wood up, oil growth capped
   return { wood: 12 + Math.floor((n - 1) * 2.6), stone: 6 + Math.floor((n - 1) * 1.5),
-    oil: 4 + Math.min(6, Math.floor((n - 1) * 0.55)) };
+    oil: 5 + Math.min(9, Math.floor((n - 1) * 0.8)) };
 }
 const nodeYield = type => NODE_TYPES[type].yield + Math.floor((S.night - 1) / 2);
 
