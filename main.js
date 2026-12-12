@@ -25,7 +25,7 @@ const MON = {
   basic: { hp: 36, speed: 2.25, dmg: 5, r: 0.75, scale: 1.0, color: 0x33415e, eye: 0x7dd3fc, score: 100 },
   fast:  { hp: 24, speed: 3.7,  dmg: 3, r: 0.55, scale: 0.72, color: 0x14532d, eye: 0xa3e635, score: 130 },
   brute: { hp: 150, speed: 1.45, dmg: 12, r: 1.15, scale: 1.65, color: 0x4c1d95, eye: 0xf472b6, score: 300 },
-  boss:  { hp: 950, speed: 1.15, dmg: 26, r: 2.0, scale: 3.0, color: 0x2e1065, eye: 0xff3860, score: 2000 },
+  boss:  { hp: 800, speed: 1.15, dmg: 26, r: 2.0, scale: 3.0, color: 0x2e1065, eye: 0xff3860, score: 2000 },
   spitter:  { hp: 58, speed: 1.9, dmg: 9, r: 0.8, scale: 1.05, color: 0x3f6212, eye: 0xd9f99d, score: 180 },
   splitter: { hp: 95, speed: 2.0, dmg: 6, r: 1.0, scale: 1.3, color: 0x86198f, eye: 0xf0abfc, score: 220 },
   mini:     { hp: 17, speed: 4.4, dmg: 2, r: 0.45, scale: 0.55, color: 0x0f766e, eye: 0x99f6e4, score: 60 },
@@ -50,9 +50,9 @@ function nightComposition(n) {
   if (n <= 5) return { ...NIGHTS[n - 1] };
   const d = n - 5;
   return {
-    basic: Math.min(14 + d * 2, 38),
-    fast: Math.min(8 + d * 2, 28),
-    brute: Math.min(7 + d * 2, 26),
+    basic: Math.min(13 + d, 32),
+    fast: Math.min(7 + d, 24),
+    brute: Math.min(6 + d, 22),
     spitter: Math.min(4 + d, 16),
     splitter: Math.min(3 + d, 14),
     shield: Math.min(3 + d, 16),
@@ -61,19 +61,19 @@ function nightComposition(n) {
   };
 }
 function monsterScaling(n, type) {
-  const hpMul = n <= 5 ? 1 + (n - 1) * 0.13 : 1.52 * Math.pow(1.18, n - 5);
+  const hpMul = n <= 5 ? 1 + (n - 1) * 0.08 : 1.32 * Math.pow(1.12, n - 5);
   const bossTier = type === 'boss' ? Math.max(0, Math.floor(n / 5) - 1) : 0;
   return {
     hpMul: hpMul * Math.pow(1.35, bossTier),
-    dmgMul: (n <= 5 ? 1 : Math.pow(1.08, n - 5)) * Math.pow(1.25, bossTier),
+    dmgMul: (n <= 5 ? 1 : Math.pow(1.05, n - 5)) * Math.pow(1.25, bossTier),
     speedMul: Math.min(1.35, 1 + Math.max(0, n - 5) * 0.015),
     scoreMul: 1 + Math.max(0, n - 1) * 0.15,
   };
 }
-const dropScale = n => 1 + Math.max(0, n - 5) * 0.28; // monster drop amounts
+const dropScale = n => 1.25 + Math.max(0, n - 5) * 0.35; // monster drop amounts
 function dawnSalvage(n) { // n = night just survived; night 1 = original 6/4/3
-  return { wood: 6 + Math.floor((n - 1) * 1.6), stone: 4 + Math.floor((n - 1) * 1.2),
-    oil: 3 + Math.floor((n - 1) * 0.9) };
+  return { wood: 9 + Math.floor((n - 1) * 2), stone: 6 + Math.floor((n - 1) * 1.5),
+    oil: 5 + Math.floor((n - 1) * 1.1) };
 }
 const nodeYield = type => NODE_TYPES[type].yield + Math.floor((S.night - 1) / 2);
 
@@ -83,7 +83,7 @@ const I18N = {
     docTitle: 'Tide Light Keeper', title: 'TIDE LIGHT KEEPER', subtitle: 'KEEP THE LIGHT BURNING',
     tagline: 'Gather by day. Build by dusk. When the fog comes in from the sea, your lighthouse light is the only safe ground on the island.<br><b>Survive endless nights — how long can you hold the light?</b>',
     play: '▶  Play', how: 'How to Play',
-    howto: '<b>☀️ Day:</b> walk to driftwood, rocks and oil barrels and press <kbd>E</kbd> to gather. Spend resources on the build bar (<kbd>1</kbd>–<kbd>5</kbd>), a ghost preview follows your cursor; click a glowing pad to place (right-click cancels), or stand by a pad and press <kbd>E</kbd>. Every upgrade is endless: levels, costs and power keep growing. <b>Click any placed barricade/turret on the map</b> to upgrade or recycle it (70% refund) — no card needed; cards only choose what to build.<br><b>🏗️ Build:</b> barricades block the fog-creatures, oil lamps shoot on their own, and lighthouse upgrades widen the <b>ground light ring</b> — creatures inside it slow to ~half speed and burn (start 5/s, radius 10.5; the rotating beam is visual, the ring is the damage area).<br><b>🌙 Night:</b> the keeper <b>auto-fires</b> at creatures inside flare range (faint ring) — no clicking needed. Toggle with <kbd>F</kbd>; manual <kbd>Click</kbd>/<kbd>Space</kbd> still overrides toward the mouse. Nights never end: creatures grow stronger, a boss returns every 5 nights. If the lighthouse falls, the island goes dark.<br><b>⌨️ Keys:</b> <kbd>WASD</kbd> move · <kbd>N</kbd> start night early · <kbd>G</kbd> AUTO next night (5 s countdown after dawn) · <kbd>V</kbd> game speed 1x/2x/3x · <kbd>P</kbd>/<kbd>Esc</kbd> pause · <kbd>M</kbd> mute · <kbd>R</kbd> restart after the run ends.',
+    howto: '<b>☀️ Day:</b> walk to driftwood, rocks and oil barrels and press <kbd>E</kbd> to gather. Spend resources on the build bar (<kbd>1</kbd>–<kbd>5</kbd>), a ghost preview follows your cursor; click a glowing pad to place (right-click cancels), or stand by a pad and press <kbd>E</kbd>. Every upgrade is endless: levels, costs and power keep growing. <b>Click any placed barricade/turret on the map</b> to upgrade or recycle it (70% refund) — no card needed; cards only choose what to build.<br><b>🏗️ Build:</b> barricades block the fog-creatures, oil lamps shoot on their own, and lighthouse upgrades widen the <b>ground light ring</b> — creatures inside it slow to ~half speed and burn (start 5/s, radius 10.5; the rotating beam is visual, the ring is the damage area). <b>Lighthouse light</b> is your safe ground: lure creatures into the ring to slow and burn them, and upgrade it (key 3) to widen/repair. Defeated creatures often drop wood/stone/oil; the bar above a creature shows its remaining HP.<br><b>🌙 Night:</b> the keeper <b>auto-fires</b> at creatures inside flare range (faint ring) — no clicking needed. Toggle with <kbd>F</kbd>; manual <kbd>Click</kbd>/<kbd>Space</kbd> still overrides toward the mouse. Nights never end: creatures grow stronger, a boss returns every 5 nights. If the lighthouse falls, the island goes dark.<br><b>⌨️ Keys:</b> <kbd>WASD</kbd> move · <kbd>N</kbd> start night early · <kbd>G</kbd> AUTO next night (5 s countdown after dawn) · <kbd>V</kbd> game speed 1x/2x/3x · <kbd>P</kbd>/<kbd>Esc</kbd> pause · <kbd>M</kbd> mute · <kbd>R</kbd> restart after the run ends.',
     wood: 'Wood', stone: 'Stone', oil: 'Oil', flare: 'Flare', light: 'Light', range: 'Range',
     lighthouse: '🏮 Lighthouse', keeper: '🧑 Keeper', boss: '🌫️ The Fogmother',
     respawn: 'respawn {s}s', day: '☀️ DAY {n}', night: '🌙 NIGHT {n}', remaining: '🌫️ {n} remaining',
@@ -170,7 +170,7 @@ const I18N = {
     docTitle: '燈塔守夜人', title: '燈塔守夜人', subtitle: '守 住 燈 光',
     tagline: '白天採集，黃昏建造。當霧從海上湧來，燈塔的光是島上唯一的安全之地。<br><b>無限夜晚，你能守住燈光多久？</b>',
     play: '▶  開始遊戲', how: '玩法說明',
-    howto: '<b>☀️ 白天：</b>走到漂流木、岩石和油桶旁，按 <kbd>E</kbd> 採集。用下方建造欄（<kbd>1</kbd>–<kbd>4</kbd>）花資源，半透明預覽會跟著游標，點發光的建造點放置（右鍵取消），或站在建造點旁按 <kbd>E</kbd>。所有升級都能無限成長：等級、成本與威力一直增加。<b>直接點地圖上已建的路障／砲台</b>就能升級或回收（退 7 折），不用先點卡片；卡片只用來選擇建造。<br><b>🏗️ 建造：</b>路障擋住霧怪，油燈砲台自動射擊，升級燈塔能擴大<b>地面光圈</b> — 霧怪在圈內慢到約一半速度並持續燃燒（起始 5/秒、半徑 10.5；旋轉光束只是視覺，地面光圈才是傷害範圍）。<br><b>🌙 夜晚：</b>守夜人會<b>自動射擊</b>射程（淡色光圈）內的霧怪，不用點擊。按 <kbd>F</kbd> 切換；<kbd>Click</kbd>/<kbd>Space</kbd> 仍可手動朝滑鼠方向射擊。夜晚無限延伸：霧怪越來越強，每 5 夜霧之母回歸。燈塔倒下，整座島就會陷入黑暗。<br><b>⌨️ 按鍵：</b><kbd>WASD</kbd> 移動 · <kbd>N</kbd> 提早入夜 · <kbd>G</kbd> 自動下一夜（天亮後倒數 5 秒）· <kbd>V</kbd> 遊戲速度 1x/2x/3x · <kbd>P</kbd>/<kbd>Esc</kbd> 暫停 · <kbd>M</kbd> 靜音 · <kbd>R</kbd> 結束後重開。',
+    howto: '<b>☀️ 白天：</b>走到漂流木、岩石和油桶旁，按 <kbd>E</kbd> 採集。用下方建造欄（<kbd>1</kbd>–<kbd>4</kbd>）花資源，半透明預覽會跟著游標，點發光的建造點放置（右鍵取消），或站在建造點旁按 <kbd>E</kbd>。所有升級都能無限成長：等級、成本與威力一直增加。<b>直接點地圖上已建的路障／砲台</b>就能升級或回收（退 7 折），不用先點卡片；卡片只用來選擇建造。<br><b>🏗️ 建造：</b>路障擋住霧怪，油燈砲台自動射擊，升級燈塔能擴大<b>地面光圈</b> — 霧怪在圈內慢到約一半速度並持續燃燒（起始 5/秒、半徑 10.5；旋轉光束只是視覺，地面光圈才是傷害範圍）。<b>燈塔光</b>就是安全區：把霧怪引進光圈會減速＋燃燒，按 3 升級可擴大光圈並修理燈塔。打倒霧怪常掉木材／石頭／燃油，霧怪頭上的血條顯示剩餘血量。<br><b>🌙 夜晚：</b>守夜人會<b>自動射擊</b>射程（淡色光圈）內的霧怪，不用點擊。按 <kbd>F</kbd> 切換；<kbd>Click</kbd>/<kbd>Space</kbd> 仍可手動朝滑鼠方向射擊。夜晚無限延伸：霧怪越來越強，每 5 夜霧之母回歸。燈塔倒下，整座島就會陷入黑暗。<br><b>⌨️ 按鍵：</b><kbd>WASD</kbd> 移動 · <kbd>N</kbd> 提早入夜 · <kbd>G</kbd> 自動下一夜（天亮後倒數 5 秒）· <kbd>V</kbd> 遊戲速度 1x/2x/3x · <kbd>P</kbd>/<kbd>Esc</kbd> 暫停 · <kbd>M</kbd> 靜音 · <kbd>R</kbd> 結束後重開。',
     wood: '木材', stone: '石頭', oil: '燃油', flare: '訊號彈', light: '燈光', range: '射程',
     lighthouse: '🏮 燈塔', keeper: '🧑 守夜人', boss: '🌫️ 霧之母',
     respawn: '重生 {s} 秒', day: '☀️ 第 {n} 天', night: '🌙 第 {n} 夜', remaining: '🌫️ 還剩 {n} 隻',
@@ -833,6 +833,7 @@ function disposeMonster(m) {
   if (!m || m.disposed) return;
   m.disposed = true;
   scene.remove(m.group);
+  if (m.bar) m.bar.el.remove();
   // body/eye geometries are shared; per-monster materials + horn/crown geometry are not
   if (m.disposables) for (const d of m.disposables) d.dispose();
 }
@@ -1656,6 +1657,15 @@ function updateHpBars(dt) {
     pad.bar.el.style.left = pt.x + 'px'; pad.bar.el.style.top = pt.y + 'px';
     paintHpBar(pad.bar, b.hp / b.maxHp);
   }
+  for (const m of monsters) {
+    const showM = playing && !m.dead && (m.hp < m.maxHp || m.type === 'boss');
+    if (!showM) { if (m.bar) m.bar.el.classList.add('hidden'); continue; }
+    if (!m.bar) m.bar = makeHpBar('mon');
+    const pt = projectToScreen(m.x, 2.7 * m.def.scale, m.z);
+    m.bar.el.classList.toggle('hidden', pt.behind);
+    m.bar.el.style.left = pt.x + 'px'; m.bar.el.style.top = pt.y + 'px';
+    paintHpBar(m.bar, Math.max(0, m.hp) / m.maxHp);
+  }
   lhHpShowT = Math.max(0, lhHpShowT - dt);
   const showLh = playing && (S.lhHp < S.lhMax || lhHpShowT > 0);
   lhBar.el.classList.toggle('hidden', !showLh);
@@ -1975,10 +1985,10 @@ function damageMonster(m, dmg, source = 'flare') {
     const ds = dropScale(S.night);
     const drops = m.type === 'boss'
       ? [['wood', Math.round(6 * ds)], ['stone', Math.round(4 * ds)], ['oil', Math.round(3 * ds)]]
-      : (m.type === 'brute' && Math.random() < 0.6)
-        ? [[['wood', 'stone', 'oil'][Math.floor(Math.random() * 3)], Math.round(3 * ds)]]
-        : (Math.random() < 0.3)
-          ? [[['wood', 'stone', 'oil'][Math.floor(Math.random() * 3)], Math.round(2 * ds)]] : [];
+      : (m.type === 'brute' && Math.random() < 0.85)
+        ? [[['wood', 'stone', 'oil'][Math.floor(Math.random() * 3)], Math.round(4 * ds)]]
+        : (Math.random() < 0.55)
+          ? [[['wood', 'stone', 'oil'][Math.floor(Math.random() * 3)], Math.round(3 * ds)]] : [];
     drops.forEach(([k, amount], i) => { gainRes(k, amount); spawnDropLabel(k, amount, m.x, m.z, i * 0.18, drops.length > 1 ? i : 1); });
     refreshHUD();
   }
