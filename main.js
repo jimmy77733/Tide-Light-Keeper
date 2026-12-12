@@ -79,20 +79,27 @@ const I18N = {
     objDay: 'Gather (E) and build (1–4) before dark. Night {n} is coming.',
     objNight: 'Defend the lighthouse! Creatures slow and burn inside the light.',
     startNight: '🌙 Start Night (N)', pause: '⏸ Pause', sound: '🔊 Sound', muted: '🔇 Muted',
-    hint: '<kbd>WASD</kbd> move · auto-fire in range (<kbd>F</kbd>) · <kbd>Click</kbd> override<br><kbd>E</kbd> gather / build at pad · <kbd>1–4</kbd> build · <kbd>N</kbd> night · <kbd>G</kbd> AUTO<br><kbd>P</kbd> pause · <kbd>M</kbd> mute · wheel zoom',
+    hintTitle: '⌨ Controls',
+    hintRows: [['WASD', 'Move'], ['E', 'Gather / build'], ['1–4', 'Select build'],
+      ['F', 'Auto-fire on/off'], ['Click', 'Manual fire'], ['N', 'Start night'],
+      ['G', 'AUTO next night'], ['P / Esc', 'Pause'], ['M', 'Mute'], ['Wheel', 'Zoom']],
     paused: 'Paused', pauseText: 'The fog waits for no one — well, except now.',
     resume: '▶ Resume', restartRun: '↻ Restart Run', again: '↻ Play Again (R)',
     score: 'Score', nightsSurvived: 'Nights survived', banished: 'Creatures banished', buildingsBuilt: 'Buildings built', bestNight: 'Best nights',
     noneBuilt: '— none built —',
     build: {
-      barricade: { name: 'Barricade', desc: 'Blocks fog-creatures. Click a pad.' },
-      lamp: { name: 'Oil Lamp Turret', desc: 'Auto-shoots in range. Click a pad.' },
-      lighthouse: { name: 'Lighthouse Light', desc: 'Wider light, burns harder. Instant.' },
-      keeper: { name: 'Keeper Training', desc: '+flare damage & speed, heal. Instant.' },
+      barricade: { name: 'Barricade', card: 'Barricade',
+        desc: 'Blocks creatures.\nClick a glowing pad.', descBuilt: 'Blocks creatures.\nClick built one: upgrade.' },
+      lamp: { name: 'Oil Lamp Turret', card: 'Turret',
+        desc: 'Auto-shoots in range.\nClick a glowing pad.', descBuilt: 'Auto-shoots in range.\nClick built one: upgrade.' },
+      lighthouse: { name: 'Lighthouse Light', card: 'Lighthouse',
+        desc: 'Wider, hotter light.\nInstant upgrade.' },
+      keeper: { name: 'Keeper Training', card: 'Keeper',
+        desc: 'Stronger flare, heal.\nInstant upgrade.' },
     },
-    lightDesc: 'Light Lv.{a}→{b}: radius {r1}→{r2}, burn {d1}→{d2}/s, repair +{h}.',
-    flareDesc: 'Flare Lv.{a}→{b}: DMG {d1}→{d2}, range {r1}→{r2}{splash}, heal 40.',
-    splash: ' + splash', upgradeHint: ' Click a built one to upgrade its Lv.',
+    lightDesc: 'Radius {r1} → {r2}\nBurn {d1} → {d2}/s\nRepair +{h}',
+    flareDesc: 'DMG {d1} → {d2}\nRange {r1} → {r2}{splash}\nHeal 40',
+    splash: ' · splash', upgradeHint: '',
     needMore: 'need {n} more {name}', notEnough: 'Not enough: {x}',
     promptUpgrade: '<b>E</b> — Upgrade {name} Lv.{a} → Lv.{b} · {cost}',
     promptBuild: '<b>E</b> — Build {icon} {name} here · {cost}',
@@ -137,20 +144,27 @@ const I18N = {
     objDay: '天黑前採集（E）和建造（1–4）。第 {n} 夜快來了。',
     objNight: '守住燈塔！霧怪在光圈裡會變慢並燃燒。',
     startNight: '🌙 開始夜晚 (N)', pause: '⏸ 暫停', sound: '🔊 音效', muted: '🔇 靜音',
-    hint: '<kbd>WASD</kbd> 移動 · 射程內自動射擊（<kbd>F</kbd>）· <kbd>Click</kbd> 手動<br><kbd>E</kbd> 採集 / 在建造點建造 · <kbd>1–4</kbd> 建造 · <kbd>N</kbd> 入夜 · <kbd>G</kbd> 自動<br><kbd>P</kbd> 暫停 · <kbd>M</kbd> 靜音 · 滾輪縮放',
+    hintTitle: '⌨ 操作教學',
+    hintRows: [['WASD', '移動'], ['E', '採集 / 建造'], ['1–4', '選擇建造'],
+      ['F', '自動射擊開關'], ['Click', '手動射擊'], ['N', '開始夜晚'],
+      ['G', '自動下一夜'], ['P / Esc', '暫停'], ['M', '靜音'], ['滾輪', '縮放']],
     paused: '已暫停', pauseText: '霧不會等任何人 — 好吧，這次例外。',
     resume: '▶ 繼續', restartRun: '↻ 重新開始', again: '↻ 再玩一次 (R)',
     score: '分數', nightsSurvived: '撐過的夜晚', banished: '驅散的霧怪', buildingsBuilt: '建造的建築', bestNight: '最佳紀錄（夜）',
     noneBuilt: '— 尚未建造 —',
     build: {
-      barricade: { name: '路障', desc: '擋住霧怪。點建造點。' },
-      lamp: { name: '油燈砲台', desc: '範圍內自動射擊。點建造點。' },
-      lighthouse: { name: '燈塔光', desc: '光圈更寬、燃燒更強。立即生效。' },
-      keeper: { name: '守夜人訓練', desc: '訊號彈傷害與速度提升，並回復。立即生效。' },
+      barricade: { name: '路障', card: '路障',
+        desc: '擋住霧怪。\n點發光建造點。', descBuilt: '擋住霧怪。\n點已建路障可升級。' },
+      lamp: { name: '油燈砲台', card: '油燈砲台',
+        desc: '範圍內自動射擊。\n點發光建造點。', descBuilt: '範圍內自動射擊。\n點已建砲台可升級。' },
+      lighthouse: { name: '燈塔光', card: '燈塔光',
+        desc: '光圈更寬、燃燒更強。\n立即升級。' },
+      keeper: { name: '守夜人訓練', card: '守夜人訓練',
+        desc: '訊號彈更強並回復。\n立即升級。' },
     },
-    lightDesc: '燈光 Lv.{a}→{b}：半徑 {r1}→{r2}，燃燒 {d1}→{d2}/秒，修理 +{h}。',
-    flareDesc: '訊號彈 Lv.{a}→{b}：傷害 {d1}→{d2}，射程 {r1}→{r2}{splash}，回復 40。',
-    splash: '＋濺射', upgradeHint: ' 點已建的建築可升級等級。',
+    lightDesc: '半徑 {r1} → {r2}\n燃燒 {d1} → {d2}/秒\n修理 +{h}',
+    flareDesc: '傷害 {d1} → {d2}\n射程 {r1} → {r2}{splash}\n回復 40',
+    splash: '・濺射', upgradeHint: '',
     needMore: '還缺 {n} {name}', notEnough: '資源不足：{x}',
     promptUpgrade: '<b>E</b> — 升級{name} Lv.{a} → Lv.{b} · {cost}',
     promptBuild: '<b>E</b> — 在這裡建造 {icon} {name} · {cost}',
@@ -890,7 +904,7 @@ const buildBtns = [];
   const bar = $('buildbar');
   BUILD_DEFS.forEach((def, i) => {
     const b = document.createElement('button'); b.className = 'build'; b.type = 'button';
-    b.innerHTML = `<span class="key">${def.key}</span><span class="icon">${def.icon}</span> <span class="name"></span>` +
+    b.innerHTML = `<span class="title"><span class="key">${def.key}</span><span class="icon">${def.icon}</span><span class="name"></span></span>` +
       `<span class="pips"></span><span class="cost"></span><span class="desc"></span>`;
     b._nameEl = b.querySelector('.name'); b._pipsEl = b.querySelector('.pips');
     b._costEl = b.querySelector('.cost'); b._descEl = b.querySelector('.desc');
@@ -970,7 +984,7 @@ function refreshHUD() {
   BUILD_DEFS.forEach((def, i) => {
     const b = buildBtns[i];
     let cost = def.cost, pips = '', desc = L().build[def.id].desc;
-    const nm = buildName(def);
+    const nm = L().build[def.id].card || buildName(def); // short card title; full name elsewhere
     if (b._lastName !== nm) { b._lastName = nm; b._nameEl.textContent = nm; }
     if (def.id === 'lighthouse') {
       const nx = nextLightStats(); cost = lhUpgradeCost();
@@ -988,7 +1002,7 @@ function refreshHUD() {
     if (def.id === 'barricade' || def.id === 'lamp') {
       const built = pads.filter(p => p.building && p.building.kind === (def.id === 'lamp' ? 'lamp' : 'barricade'));
       pips = built.length ? built.map(p => `Lv.${p.building.level}`).join(' · ') : t('noneBuilt');
-      desc = L().build[def.id].desc + (built.length ? t('upgradeHint') : '');
+      desc = built.length ? L().build[def.id].descBuilt : L().build[def.id].desc;
     }
     if (b._lastPips !== pips) { b._lastPips = pips; b._pipsEl.textContent = pips; }
     if (b._lastDesc !== desc) { b._lastDesc = desc; b._descEl.textContent = desc; }
@@ -1602,6 +1616,17 @@ function renderEndText() {
   $('endText').textContent = S.endWon ? t('winText')
     : t('loseText', { n: S.night, done: S.nightsDone, best: bestNights });
 }
+// ---------- left controls list (vertical, collapsible, remembered) ----------
+let hintOpen = loadPref('tide-light-hint-open', true); // default expanded for new players
+function renderHint() {
+  $('hintTitle').textContent = t('hintTitle');
+  $('hintChev').textContent = hintOpen ? '▾' : '▸';
+  $('hintToggle').setAttribute('aria-expanded', hintOpen ? 'true' : 'false');
+  const list = $('hintList');
+  list.classList.toggle('hidden', !hintOpen);
+  list.innerHTML = L().hintRows.map(([k, label]) =>
+    `<div class="hintRow"><kbd>${k}</kbd><span>${label}</span></div>`).join('');
+}
 function applyLang() {
   document.title = t('docTitle');
   document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
@@ -1611,7 +1636,7 @@ function applyLang() {
   $('lblRange').textContent = t('range');
   $('lblLighthouse').textContent = t('lighthouse'); $('lblKeeper').textContent = t('keeper');
   $('lblBoss').textContent = t('boss');
-  $('hint').innerHTML = t('hint');
+  renderHint();
   $('startNightBtn').textContent = t('startNight');
   $('pauseBtn').textContent = t('pause');
   $('muteBtn').textContent = S.muted ? t('muted') : t('sound');
@@ -1644,6 +1669,11 @@ $('againBtn').addEventListener('click', () => { initAudio(); resetRun(); });
 $('pauseBtn').addEventListener('click', togglePause);
 $('muteBtn').addEventListener('click', () => { initAudio(); toggleMute(); });
 $('startNightBtn').addEventListener('click', () => { initAudio(); startNight(); });
+$('hintToggle').addEventListener('click', () => {
+  hintOpen = !hintOpen;
+  try { localStorage.setItem('tide-light-hint-open', hintOpen ? '1' : '0'); } catch (e) {}
+  initAudio(); tone(660, 0.06, 'sine', 0.06); renderHint();
+});
 $('autoFireBtn').addEventListener('click', toggleAutoFire);
 $('autoNightBtn').addEventListener('click', toggleAutoNight);
 $('langBtn').addEventListener('click', () => {
@@ -1662,7 +1692,7 @@ window.__TIDE__ = { state: () => ({ mode: S.mode, phase: S.phase, night: S.night
   portals: portals.length, keeperLevel: S.keeperLevel, flareDmg: S.flareDmg, lhLevel: S.lhLevel,
   fxActive: fxPool.filter(f => f.active).length, lang, pixelFxActive: pixelPool.filter(f => f.active).length,
   dropLabelsActive: dropPool.filter(f => f.active).length,
-  autoFire: S.autoFire, autoNight: S.autoNight, autoCountdown: S.autoCountdown,
+  autoFire: S.autoFire, autoNight: S.autoNight, autoCountdown: S.autoCountdown, hintOpen,
   flareRange: S.flareRange, lightR: S.lightR, lightDps: S.lightDps, lhMax: S.lhMax,
   nightsDone: S.nightsDone, bestNights, timer: S.timer,
   composition: nightComposition(S.night), scaling: monsterScaling(S.night, 'basic'),

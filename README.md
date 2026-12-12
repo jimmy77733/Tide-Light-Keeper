@@ -108,6 +108,12 @@ preserved in the file).
 | Mouse wheel | Zoom |
 | `R` | Restart after the run ends |
 
+In game, the same controls are listed as a vertical panel on the left side of
+the HUD (one row per key). Click its **⌨ Controls / 操作教學** header to
+collapse it to a small button or expand it again; the choice is remembered.
+The bottom build cards use fixed-height rows (title / level / per-resource
+cost / description) so all four cards stay aligned in English and Chinese.
+
 ## Design notes
 
 - One island arena, fixed readable camera with a gentle player follow — the whole
