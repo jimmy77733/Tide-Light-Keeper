@@ -162,6 +162,14 @@ const I18N = {
     objPlace: 'Move the preview to a glowing pad, click to place — right-click / Esc cancels',
     padOccupied: 'That pad is occupied — click it to upgrade, or pick an empty pad',
     recorded: '🏆 Recorded: {name} · Day {d} · {time}',
+    exitBtn: '🏁 Exit & Record', exitTitle: 'Exit and record this run?',
+    exitText: 'Day {d} · {time} goes on the leaderboard right away, and this run ends.',
+    exitConfirm: '🏁 Record now', exitCancel: 'Keep playing',
+    exitNameLabel: 'Your keeper name (max 16)',
+    settledTitle: '🏁 Run Recorded',
+    settledText: '{name} · Day {d} · {time} — rank #{rank} on the leaderboard.',
+    lastRun: '💾 Last run saved: {name} · Day {d} · {time} · Score {s}',
+    homeBtn: '🏠 Title',
     crashTitle: 'The light flickered out',
     crashText: 'Something went wrong and the game froze. Reload to restart the run — sorry about that.',
     crashReload: '↻ Reload',
@@ -249,6 +257,14 @@ const I18N = {
     objPlace: '把預覽移到發光建造點，點擊放置 — 右鍵 / Esc 取消',
     padOccupied: '這個建造點已有建築 — 點它可升級，或選空的建造點',
     recorded: '🏆 已記錄：{name} · 第 {d} 天 · {time}',
+    exitBtn: '🏁 退出結算', exitTitle: '退出並結算這一局？',
+    exitText: '第 {d} 天 · {time} 會立刻上排行榜，這一局就結束了。',
+    exitConfirm: '🏁 立刻上排行榜', exitCancel: '繼續玩',
+    exitNameLabel: '守夜人名稱（最多 16 字）',
+    settledTitle: '🏁 已上排行榜',
+    settledText: '{name} · 第 {d} 天 · {time} — 排行榜第 {rank} 名。',
+    lastRun: '💾 上次進度已保存：{name} · 第 {d} 天 · {time} · 分數 {s}',
+    homeBtn: '🏠 回主畫面',
     crashTitle: '燈光閃爍熄滅了',
     crashText: '遊戲發生錯誤凍結了。重新載入即可重開這一局，抱歉。',
     crashReload: '↻ 重新載入',
@@ -290,8 +306,18 @@ const S = {
 
 // ---------- audio (synthesized, starts on first gesture) ----------
 let AC = null, master = null;
+// Browsers can suspend/interrupt the context mid-run (tab switch, long
+// session, OS audio change). Resume on any gesture + when tab returns;
+// never queue tones into a frozen clock (that leaked the tone cap and
+// silenced the game for good — Jimmy: sound vanished late in a run).
+function ensureAudio() {
+  if (!AC) return;
+  if (AC.state === 'closed') { AC = null; master = null; initAudio(); return; }
+  if (master && !S.muted && master.gain.value === 0) master.gain.value = 0.5;
+  if (AC.state !== 'running') { try { AC.resume().catch(() => {}); } catch (e) {} }
+}
 function initAudio() {
-  if (AC) { AC.resume(); return; }
+  if (AC) { ensureAudio(); return; }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     master = AC.createGain(); master.gain.value = S.muted ? 0 : 0.5; master.connect(AC.destination);
@@ -305,19 +331,28 @@ function initAudio() {
     const lfoG = AC.createGain(); lfoG.gain.value = 0.028;
     lfo.connect(lfoG); lfoG.connect(g.gain);
     src.connect(f); f.connect(g); g.connect(master); src.start(); lfo.start();
-  } catch (e) { /* audio is optional */ }
+    AC.onstatechange = () => { if (AC && AC.state === 'interrupted') ensureAudio(); };
+    ensureAudio();
+  } catch (e) { AC = null; master = null; /* audio is optional */ }
 }
 let activeTones = 0;
 const TONE_CAP = 24; // hard cap: night-5 turret/hit spam must never pile up audio nodes
 function tone(freq, dur, type = 'sine', vol = 0.16, slide = 0) {
-  if (!AC || S.muted || activeTones >= TONE_CAP) return;
+  if (!AC || S.muted) return;
+  if (AC.state !== 'running') { ensureAudio(); return; } // drop, don't pile up
+  if (activeTones >= TONE_CAP) return;
   const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g); g.connect(master);
   activeTones++;
-  o.onended = () => { activeTones--; try { o.disconnect(); g.disconnect(); } catch (e) {} };
+  let released = false;
+  const release = () => { if (released) return; released = true;
+    activeTones = Math.max(0, activeTones - 1);
+    try { o.disconnect(); g.disconnect(); } catch (e) {} };
+  o.onended = release;
+  setTimeout(release, dur * 1000 + 600); // cap can never leak if onended is lost
   o.start(t); o.stop(t + dur + 0.02);
 }
 const lastToneAt = {};
@@ -329,15 +364,15 @@ function toneThrottled(key, minMs, ...args) {
 const sfx = {
   shoot: () => toneThrottled('shoot', 55, 720, 0.14, 'triangle', 0.10, -420),
   hit: () => toneThrottled('hit', 65, 190, 0.08, 'square', 0.05, -70),
-  die: () => { tone(320, 0.28, 'sawtooth', 0.07, -240); },
+  die: () => toneThrottled('die', 70, 320, 0.28, 'sawtooth', 0.07, -240),
   gather: () => { tone(520, 0.1, 'sine', 0.12); setTimeout(() => tone(780, 0.12, 'sine', 0.12), 70); },
   build: () => { tone(160, 0.12, 'triangle', 0.18); setTimeout(() => tone(240, 0.14, 'triangle', 0.16), 80); },
-  hurt: () => tone(130, 0.2, 'sawtooth', 0.13, -50),
+  hurt: () => toneThrottled('hurt', 140, 130, 0.2, 'sawtooth', 0.13, -50),
   dawn: () => [392, 523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.4, 'sine', 0.13), i * 130)),
   night: () => [330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.5, 'sine', 0.13), i * 180)),
   denied: () => tone(140, 0.16, 'square', 0.08),
-  portal: () => tone(180, 0.55, 'sine', 0.07, 320),
-  explosion: () => tone(90, 0.35, 'sawtooth', 0.10, -55),
+  portal: () => toneThrottled('portal', 300, 180, 0.55, 'sine', 0.07, 320),
+  explosion: () => toneThrottled('explosion', 160, 90, 0.35, 'sawtooth', 0.10, -55),
   upgrade: () => [659, 880, 1175].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'triangle', 0.12), i * 90)),
   win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.55, 'triangle', 0.15), i * 160)),
   lose: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.6, 'sine', 0.14), i * 220)),
@@ -1290,8 +1325,9 @@ const b64decode = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64), c =
 function validEntry(e) {
   return e && typeof e.n === 'string' && e.n.length >= 1 && e.n.length <= 16
     && Number.isInteger(e.d) && e.d >= 1 && e.d <= 10000
-    && Number.isFinite(e.t) && e.t >= 10 && e.t <= 7 * 24 * 3600
-    && e.t >= e.d * 5                       // a day cannot be survived in <5 s
+    && Number.isFinite(e.t) && e.t >= 1 && e.t <= 7 * 24 * 3600
+    // no minimum-time-per-day: exiting early records at once (Jimmy); a short
+    // time only ranks lower, since ties break toward longer play
     && Number.isInteger(e.k) && e.k >= 0 && e.k <= e.d * 600
     && Number.isFinite(e.s) && e.s >= 0 && e.s <= e.d * 200000
     && Number.isFinite(e.ts) && e.ts > 0 && e.ts <= Date.now() + 86400000
@@ -1317,6 +1353,25 @@ const fmtTime = sec => {
     : `${m}:${String(ss).padStart(2, '0')}`;
 };
 let boardOpen = loadPref('tide-light-board-open', true);
+function fillBoardList(listEl, emptyEl, entries, limit, includeMe) {
+  if (!listEl) return;
+  listEl.textContent = '';
+  const shown = entries.slice(0, limit);
+  const meIdx = entries.findIndex(e => e.ts === S.lastRecordTs);
+  if (includeMe && meIdx >= limit) shown.push(entries[meIdx]);
+  shown.forEach(e => {
+    const i = entries.indexOf(e);
+    const row = document.createElement('div');
+    row.className = 'boardRow' + (e.ts === S.lastRecordTs ? ' me' : '');
+    const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.n; nm.title = e.n;
+    const dy = document.createElement('span'); dy.className = 'dy'; dy.textContent = e.d;
+    const tm = document.createElement('span'); tm.className = 'tm'; tm.textContent = fmtTime(e.t);
+    row.append(rk, nm, dy, tm); listEl.appendChild(row);
+  });
+  if (emptyEl) { emptyEl.textContent = t('boardEmpty');
+    emptyEl.classList.toggle('hidden', entries.length > 0); }
+}
 function renderBoard() {
   $('boardTitle').textContent = t('boardTitle');
   $('boardNameLbl').textContent = t('boardName');
@@ -1325,37 +1380,110 @@ function renderBoard() {
   $('boardChev').textContent = boardOpen ? '▾' : '▸';
   $('boardToggle').setAttribute('aria-expanded', boardOpen ? 'true' : 'false');
   $('boardBody').classList.toggle('hidden', !boardOpen);
-  const entries = loadBoard().slice(0, 20);
-  const list = $('boardList');
-  list.textContent = '';
-  entries.forEach((e, i) => {
-    const row = document.createElement('div');
-    row.className = 'boardRow' + (e.ts === S.lastRecordTs ? ' me' : '');
-    const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
-    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.n; nm.title = e.n;
-    const dy = document.createElement('span'); dy.className = 'dy'; dy.textContent = e.d;
-    const tm = document.createElement('span'); tm.className = 'tm'; tm.textContent = fmtTime(e.t);
-    row.append(rk, nm, dy, tm); list.appendChild(row);
-  });
-  const empty = $('boardEmpty');
-  empty.textContent = t('boardEmpty');
-  empty.classList.toggle('hidden', entries.length > 0);
+  const entries = loadBoard();
+  fillBoardList($('boardList'), $('boardEmpty'), entries, 20, false);
+  // title screen (visible on next open) + settlement screen boards
+  const tt = $('titleBoardTitle'); if (tt) tt.textContent = t('boardTitle');
+  const et = $('endBoardTitle'); if (et) et.textContent = t('boardTitle');
+  fillBoardList($('titleBoardList'), $('titleBoardEmpty'), entries, 20, false);
+  fillBoardList($('endBoardList'), $('endBoardEmpty'), entries, 10, true);
+  renderLastRun();
+}
+// ---------- progress snapshot: saved on close/hide/periodically ----------
+const PROGRESS_KEY = 'tide-light-progress-v1';
+function saveProgress() {
+  if (S.mode === 'title' || S.mode === 'name') return;
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify({
+    name: (S.playerName || '').slice(0, 16), night: Math.max(1, S.night),
+    phase: S.phase, elapsed: Math.round(S.elapsed), score: Math.round(S.score),
+    kills: S.kills, built: S.built, nightsDone: S.nightsDone,
+    res: { ...S.res }, lhHp: Math.ceil(S.lhHp), recorded: S.runRecorded,
+    ts: Date.now() })); } catch (e) {}
+}
+function renderLastRun() {
+  const el = $('lastRun'); if (!el) return;
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null'); } catch (e) {}
+  if (!p || !p.night) { el.classList.add('hidden'); return; }
+  el.textContent = t('lastRun', { name: p.name || t('defaultKeeper'), d: p.night,
+    time: fmtTime(p.elapsed || 0), s: (p.score || 0).toLocaleString() });
+  el.classList.remove('hidden');
 }
 function recordRun(reason) {
-  if (S.runRecorded || S.elapsed < 10 || S.mode === 'title') return false;
-  S.runRecorded = true;
-  const entry = { n: (S.playerName || t('defaultKeeper')).slice(0, 16),
-    d: Math.max(1, S.night), t: Math.round(S.elapsed),
+  if (S.runRecorded || S.mode === 'title' || S.mode === 'name') return false;
+  let name = (S.playerName || '').trim();
+  if (!name) { try { name = (localStorage.getItem('tide-light-player-name') || '').trim(); } catch (e) {} }
+  const entry = { n: (name || t('defaultKeeper')).slice(0, 16),
+    d: Math.max(1, S.night), t: Math.max(1, Math.round(S.elapsed)),
     k: S.kills, s: Math.round(S.score), ts: Date.now() };
   entry.sig = signEntry(entry);
   if (!validEntry(entry)) return false;
+  S.runRecorded = true;
   const entries = loadBoard(); entries.push(entry);
   entries.sort((a, b) => b.d - a.d || b.t - a.t || b.s - a.s);
   saveBoard(entries.slice(0, 100));
   S.lastRecordTs = entry.ts;
-  renderBoard();
+  S.lastRank = entries.indexOf(entry) + 1;
+  saveProgress(); renderBoard();
   if (reason !== 'unload') toast(t('recorded', { name: entry.n, d: entry.d, time: fmtTime(entry.t) }), 3.2);
-  return true;
+  return { entry, rank: S.lastRank };
+}
+// ---------- exit & settle: confirm, record at once, show leaderboard ----------
+let exitPrevMode = 'playing';
+function openExitConfirm() {
+  if (S.mode !== 'playing' && S.mode !== 'paused') return;
+  exitPrevMode = S.mode; S.mode = 'paused'; keys.clear();
+  $('pauseScreen').classList.add('hidden');
+  let stored = '';
+  try { stored = (localStorage.getItem('tide-light-player-name') || '').trim(); } catch (e) {}
+  const needName = !(S.playerName || '').trim() && !stored;
+  $('exitNameWrap').classList.toggle('hidden', !needName);
+  if (needName) { $('exitNameInput').value = '';
+    setTimeout(() => $('exitNameInput').focus(), 30); }
+  refreshExitText();
+  $('exitScreen').classList.remove('hidden');
+}
+function refreshExitText() {
+  $('exitTitle').textContent = t('exitTitle');
+  $('exitText').textContent = t('exitText',
+    { d: Math.max(1, S.night), time: fmtTime(S.elapsed) });
+  $('exitNameLabel').textContent = t('exitNameLabel');
+  $('exitNameInput').placeholder = t('namePlaceholder');
+  $('exitConfirmBtn').textContent = t('exitConfirm');
+  $('exitCancelBtn').textContent = t('exitCancel');
+}
+function cancelExit() {
+  $('exitScreen').classList.add('hidden');
+  S.mode = exitPrevMode;
+  if (exitPrevMode === 'paused') $('pauseScreen').classList.remove('hidden');
+}
+function settleExit() {
+  if (!$('exitNameWrap').classList.contains('hidden')) {
+    const name = $('exitNameInput').value.replace(/[<>"'`]/g, '').trim().slice(0, 16)
+      || t('defaultKeeper');
+    S.playerName = name;
+    try { localStorage.setItem('tide-light-player-name', name); } catch (e) {}
+  }
+  $('exitScreen').classList.add('hidden'); $('pauseScreen').classList.add('hidden');
+  keys.clear(); cancelBuildMode(); selectPad(null);
+  S.mode = 'ended'; S.autoCountdown = null;
+  if (S.nightsDone > bestNights) { bestNights = S.nightsDone;
+    try { localStorage.setItem('tide-light-best-nights', String(bestNights)); } catch (e) {} }
+  S.score += Math.max(0, Math.round(S.lhHp)) + S.built * 50;
+  const rec = recordRun('exit');
+  S.endWon = 'exit';
+  S.settled = rec ? { name: rec.entry.n, d: rec.entry.d, t: rec.entry.t, rank: rec.rank }
+    : { name: S.playerName || t('defaultKeeper'), d: Math.max(1, S.night),
+        t: Math.max(1, Math.round(S.elapsed)), rank: S.lastRank || 1 };
+  boardOpen = true;
+  try { localStorage.setItem('tide-light-board-open', '1'); } catch (e) {}
+  renderEndText(); renderBoard(); saveProgress();
+  $('stScore').textContent = S.score.toLocaleString();
+  $('stNights').textContent = S.nightsDone;
+  $('stBest').textContent = bestNights;
+  $('stKills').textContent = S.kills;
+  $('stBuilt').textContent = S.built;
+  $('endScreen').classList.remove('hidden');
 }
 // name entry: asked on every entry into a run, max 16 chars, prefilled
 function showNamePrompt() {
@@ -1771,7 +1899,7 @@ function endRun(won) {
   $('stBest').textContent = bestNights;
   $('stKills').textContent = S.kills;
   $('stBuilt').textContent = S.built;
-  $('endScreen').classList.remove('hidden');
+  $('endScreen').classList.remove('hidden'); saveProgress();
   won ? sfx.win() : sfx.lose();
 }
 function resetRun() {
@@ -1797,11 +1925,13 @@ function resetRun() {
     flareDmg: 24, flareRange: 13, playerSpeed: 7.2, kills: 0, built: 0, score: 0,
     autoCountdown: S.autoNight ? 5 : null, dayTimerBeforeAuto: DAY_LEN,
     nightsDone: 0, spawnQueue: [], boss: null, buildMode: null, gather: null, respawnT: 0,
-    runRecorded: false, lastRecordTs: 0, extraPads: 0, seenTypes: {} });
+    runRecorded: false, lastRecordTs: 0, lastRank: 0, settled: null, endWon: undefined,
+    extraPads: 0, seenTypes: {} });
   P.pos.set(4.5, 0, 5.5); player.visible = true;
   $('bossWrap').classList.add('hidden'); $('nameScreen').classList.add('hidden'); renderBoard();
   $('endScreen').classList.add('hidden'); $('pauseScreen').classList.add('hidden');
   $('titleScreen').classList.add('hidden'); $('hud').classList.remove('hidden');
+  $('exitScreen').classList.add('hidden'); saveProgress();
   toast(t('day1'), 3.4);
   refreshHUD();
 }
@@ -1818,6 +1948,11 @@ function updateMouseWorld() {
 }
 addEventListener('keydown', e => {
   if (!$('nameScreen').classList.contains('hidden')) return; // typing a name
+  if (!$('exitScreen').classList.contains('hidden')) {
+    if (e.key === 'Escape') cancelExit();
+    else if (e.key === 'Enter') settleExit();
+    return;
+  }
   const k = e.key.toLowerCase();
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   keys.add(k);
@@ -1875,6 +2010,7 @@ addEventListener('resize', () => {
 
 function toggleMute() {
   S.muted = !S.muted;
+  if (!S.muted) { initAudio(); ensureAudio(); }
   if (master) master.gain.value = S.muted ? 0 : 0.5;
   $('muteBtn').textContent = S.muted ? t('muted') : t('sound');
 }
@@ -2370,6 +2506,12 @@ function update(dt, simT, realDt = dt) { // simT: param must NOT be named t (sha
 
 function renderEndText() {
   if (S.endWon === undefined) return;
+  if (S.endWon === 'exit' && S.settled) {
+    $('endTitle').textContent = t('settledTitle');
+    $('endText').textContent = t('settledText', { name: S.settled.name,
+      d: S.settled.d, time: fmtTime(S.settled.t), rank: S.settled.rank });
+    return;
+  }
   $('endTitle').textContent = S.endWon ? t('winTitle') : t('loseTitle');
   $('endText').textContent = S.endWon ? t('winText')
     : t('loseText', { n: S.night, done: S.nightsDone, best: bestNights });
@@ -2406,6 +2548,8 @@ function applyLang() {
   $('pauseTitle').textContent = t('paused'); $('pauseText').textContent = t('pauseText');
   $('resumeBtn').textContent = t('resume'); $('restartBtn1').textContent = t('restartRun');
   $('againBtn').textContent = t('again');
+  $('exitBtn').textContent = t('exitBtn'); $('exitBtn2').textContent = t('exitBtn');
+  $('homeBtn').textContent = t('homeBtn'); refreshExitText();
   $('stScoreLbl').textContent = t('score'); $('stNightsLbl').textContent = t('nightsSurvived');
   $('stKillsLbl').textContent = t('banished'); $('stBuiltLbl').textContent = t('buildingsBuilt');
   $('stBestLbl').textContent = t('bestNight'); refreshAutoBtns();
@@ -2465,8 +2609,32 @@ $('nameInput').addEventListener('keydown', e => {
   e.stopPropagation();
   if (e.key === 'Enter') confirmName();
 });
-addEventListener('beforeunload', () => recordRun('unload'));
-addEventListener('pagehide', () => recordRun('unload'));
+$('exitBtn').addEventListener('click', () => { initAudio(); openExitConfirm(); });
+$('exitBtn2').addEventListener('click', () => { initAudio(); openExitConfirm(); });
+$('exitCancelBtn').addEventListener('click', cancelExit);
+$('exitConfirmBtn').addEventListener('click', () => { initAudio(); settleExit(); });
+$('exitNameInput').addEventListener('input', e => {
+  e.target.value = e.target.value.slice(0, 16); });
+$('exitNameInput').addEventListener('keydown', e => {
+  e.stopPropagation(); if (e.key === 'Enter') settleExit(); });
+$('homeBtn').addEventListener('click', () => {
+  saveProgress(); S.mode = 'title';
+  $('endScreen').classList.add('hidden'); $('hud').classList.add('hidden');
+  $('titleScreen').classList.remove('hidden'); renderBoard();
+});
+// Closing the page records the run + progress snapshot, so the leaderboard
+// (title screen) shows it on next open. Hiding the tab only snapshots —
+// returning to play must not freeze the record early.
+const saveOnClose = () => { saveProgress(); recordRun('unload'); saveProgress(); };
+addEventListener('beforeunload', saveOnClose);
+addEventListener('pagehide', saveOnClose);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveProgress();
+  else ensureAudio(); });
+addEventListener('pointerdown', () => initAudio(), { passive: true });
+addEventListener('keydown', () => { if (AC) ensureAudio(); });
+setInterval(() => { if (S.mode === 'playing') ensureAudio(); }, 2000);
+setInterval(() => { if (S.mode === 'playing' || S.mode === 'paused') saveProgress(); }, 5000);
 $('speedBtn').addEventListener('click', cycleSpeed);
 $('autoFireBtn').addEventListener('click', toggleAutoFire);
 $('autoNightBtn').addEventListener('click', toggleAutoNight);
@@ -2504,7 +2672,7 @@ window.__TIDE__ = { state: () => ({ mode: S.mode, phase: S.phase, night: S.night
   monsterTypes: monsters.filter(m => !m.dead).map(m => m.type),
   spitsActive: spits.filter(p => p.active).length,
   pixelClonesCached: Object.values(pixelCloneCache).reduce((a, v) => a + v.length, 0),
-  activeTones, crashed, res: { ...S.res },
+  activeTones, audioState: AC ? AC.state : 'none', crashed, res: { ...S.res },
   player: { x: +P.pos.x.toFixed(2), z: +P.pos.z.toFixed(2) },
   nodes: nodes.map(n => ({ type: n.type, x: +n.x.toFixed(2), z: +n.z.toFixed(2), charges: n.charges })) }) };
 if (new URLSearchParams(location.search).has('autostart')) {

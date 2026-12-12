@@ -95,6 +95,17 @@
   #nameInput{width:min(340px,100%);font:inherit;font-size:20px;font-weight:800;text-align:center;color:#12263a;background:#fff7e0;border:2px solid #ffd166;border-radius:12px;padding:12px 16px;outline:none;margin:4px auto 6px;display:block}
   #nameInput:focus{box-shadow:0 0 0 4px rgba(255,209,102,.4)}
   #nameCount{font-size:12px;opacity:.7;margin-bottom:14px;font-variant-numeric:tabular-nums}
+  /* Exit & record + mini leaderboards (title / settlement) */
+  #exitBtn,#exitBtn2{background:linear-gradient(180deg,#fecaca,#f87171);color:#450a0a}
+  .miniBoard{margin:18px auto 0;max-width:430px;text-align:left;background:rgba(255,255,255,.05);border:1px solid rgba(255,209,102,.32);border-radius:14px;padding:10px 14px}
+  .miniBoard h2{margin:0 0 6px;font-size:15px;color:#ffd166;letter-spacing:.04em}
+  .miniBoard .boardRow{height:18px;font-size:12.5px}
+  #titleBoardList{max-height:150px;overflow-y:auto}
+  #endBoardList{max-height:190px;overflow-y:auto}
+  .miniEmpty{font-size:12px;opacity:.75;padding:2px}
+  #lastRun{margin-top:12px;font-size:13px;color:#9fd8e8}
+  #exitScreen{z-index:45}
+  #exitNameInput{width:min(340px,100%);font:inherit;font-size:18px;font-weight:800;text-align:center;color:#12263a;background:#fff7e0;border:2px solid #ffd166;border-radius:12px;padding:10px 14px;outline:none;margin:6px auto 14px;display:block}
 
   /* Selected building panel: upgrade / recycle */
   #selPanel{position:absolute;left:50%;transform:translateX(-50%);bottom:164px;max-width:94vw;flex-wrap:wrap;justify-content:center;z-index:7;pointer-events:auto;display:flex;align-items:center;gap:8px;background:rgba(6,22,38,.9);border:1px solid rgba(255,209,102,.6);border-radius:13px;padding:8px 10px;box-shadow:0 10px 28px rgba(0,0,0,.45);white-space:nowrap}
@@ -113,7 +124,7 @@
   #selClose{background:none;border:0;color:#f7ead0;font-size:16px;cursor:pointer;padding:2px 4px}
   /* Screens */
   .screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 38%,rgba(7,22,38,.18),rgba(4,14,26,.78) 78%);padding:24px}
-  .card{max-width:720px;width:100%;text-align:center;background:rgba(6,22,38,.82);border:1px solid rgba(255,209,102,.4);border-radius:24px;padding:34px 40px;backdrop-filter:blur(8px);box-shadow:0 24px 70px rgba(0,0,0,.5)}
+  .card{max-height:92vh;overflow-y:auto;max-width:720px;width:100%;text-align:center;background:rgba(6,22,38,.82);border:1px solid rgba(255,209,102,.4);border-radius:24px;padding:34px 40px;backdrop-filter:blur(8px);box-shadow:0 24px 70px rgba(0,0,0,.5)}
   h1{margin:0;font-size:clamp(38px,6vw,64px);letter-spacing:.02em;color:#ffe3a3;text-shadow:0 4px 30px rgba(255,170,40,.35)}
   .subtitle{margin:6px 0 4px;font-size:20px;letter-spacing:.35em;color:#9fd8e8}
   .tagline{opacity:.92;line-height:1.6;margin:14px auto 22px;max-width:560px}
@@ -178,6 +189,7 @@
     <button class="btn secondary" id="autoNightBtn">🔁 AUTO night: OFF (G)</button>
     <button class="btn secondary" id="pauseBtn">⏸ Pause</button>
     <button class="btn secondary" id="muteBtn">🔊 Sound</button>
+    <button class="btn" id="exitBtn" type="button">🏁 Exit &amp; Record</button>
   </div>
 </div>
 
@@ -196,6 +208,12 @@
       <b>🌙 Night:</b> aim with the mouse, fire flares with <kbd>Click</kbd> or <kbd>Space</kbd>. If the lighthouse falls, the island goes dark.<br>
       <b>⌨️ Keys:</b> <kbd>WASD</kbd> move · <kbd>N</kbd> start night early · <kbd>P</kbd>/<kbd>Esc</kbd> pause · <kbd>M</kbd> mute · <kbd>R</kbd> restart after the run ends.
     </div>
+    <div id="lastRun" class="hidden"></div>
+    <div class="miniBoard" id="titleBoard">
+      <h2 id="titleBoardTitle">🏆 Leaderboard</h2>
+      <div id="titleBoardList"></div>
+      <div class="miniEmpty hidden" id="titleBoardEmpty"></div>
+    </div>
   </div>
 </div>
 
@@ -212,7 +230,7 @@
 
 <div class="screen hidden" id="pauseScreen">
   <div class="card"><h1 style="font-size:42px" id="pauseTitle">Paused</h1><p class="tagline" id="pauseText">The fog waits for no one — well, except now.</p>
-  <div class="row"><button class="btn big" id="resumeBtn">▶ Resume</button><button class="btn secondary big" id="restartBtn1">↻ Restart Run</button></div></div>
+  <div class="row"><button class="btn big" id="resumeBtn">▶ Resume</button><button class="btn secondary big" id="restartBtn1">↻ Restart Run</button><button class="btn big" id="exitBtn2" type="button">🏁 Exit &amp; Record</button></div></div>
 </div>
 
 <div class="screen hidden" id="endScreen">
@@ -224,7 +242,24 @@
     <div class="stat"><b id="stKills">0</b><span id="stKillsLbl">Creatures banished</span></div>
     <div class="stat"><b id="stBuilt">0</b><span id="stBuiltLbl">Buildings built</span></div>
   </div>
-  <div class="row"><button class="btn big" id="againBtn">↻ Play Again (R)</button></div></div>
+  <div class="miniBoard" id="endBoard">
+    <h2 id="endBoardTitle">🏆 Leaderboard</h2>
+    <div id="endBoardList"></div>
+    <div class="miniEmpty hidden" id="endBoardEmpty"></div>
+  </div>
+  <div class="row" style="margin-top:16px"><button class="btn big" id="againBtn">↻ Play Again (R)</button><button class="btn secondary big" id="homeBtn" type="button">🏠 Title</button></div></div>
+</div>
+
+<div class="screen hidden" id="exitScreen">
+  <div class="card" style="max-width:520px">
+    <h1 style="font-size:36px" id="exitTitle">Exit and record this run?</h1>
+    <p class="tagline" id="exitText"></p>
+    <div id="exitNameWrap" class="hidden">
+      <label id="exitNameLabel" for="exitNameInput">Your keeper name (max 16)</label>
+      <input id="exitNameInput" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Keeper">
+    </div>
+    <div class="row"><button class="btn big" id="exitConfirmBtn" type="button">🏁 Record now</button><button class="btn secondary big" id="exitCancelBtn" type="button">Keep playing</button></div>
+  </div>
 </div>
 
 <div class="screen hidden" id="crashScreen" style="z-index:50">
