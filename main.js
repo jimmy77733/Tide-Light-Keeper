@@ -37,7 +37,7 @@ const BUILD_DEFS = [
   { id: 'lamp', key: '2', name: 'Oil Lamp Turret', icon: '🏮', desc: 'Auto-shoots in range. Click a pad.', cost: { wood: 6, stone: 4, oil: 3 } },
   { id: 'lighthouse', key: '3', name: 'Lighthouse Light', icon: '🔦', desc: 'Wider light, burns harder. Instant.', cost: { stone: 10, oil: 6 } },
   { id: 'keeper', key: '4', name: 'Keeper Training', icon: '🧑', desc: '+flare damage & speed, heal. Instant.', cost: { stone: 6, oil: 5 } },
-  { id: 'expand', key: '5', name: 'Expand Plot', icon: '➕', desc: 'Add a build pad (max +5).', cost: { wood: 14, stone: 10, oil: 4 } },
+  { id: 'expand', key: '5', name: 'Expand Plot', icon: '➕', desc: 'Add a build pad (max +10).', cost: { wood: 14, stone: 10, oil: 4 } },
 ];
 
 // ---------- endless scaling ----------
@@ -46,6 +46,7 @@ const BUILD_DEFS = [
 // damage ~8%/night, speed creeps up to a cap, and a boss returns every
 // 5 nights with extra scaling. Rewards scale so upgrades stay affordable.
 const MAX_ALIVE = 42;
+const EXTRA_PAD_MAX = 10; // Jimmy: extra build pads 5 -> 10
 function nightComposition(n) {
   if (n <= 5) return { ...NIGHTS[n - 1] };
   const d = n - 5;
@@ -71,9 +72,22 @@ function monsterScaling(n, type) {
   };
 }
 const dropScale = n => 1.25 + Math.max(0, n - 5) * 0.35; // monster drop amounts
-function dawnSalvage(n) { // n = night just survived; night 1 = original 6/4/3
-  return { wood: 9 + Math.floor((n - 1) * 2), stone: 6 + Math.floor((n - 1) * 1.5),
-    oil: 5 + Math.floor((n - 1) * 1.1) };
+// Jimmy: wood runs short, blue oil piles up late. Weighted kind pick:
+// wood share grows, oil share shrinks after night 5 (floor keeps oil coming).
+function dropKind(n) {
+  const late = Math.max(0, n - 5);
+  const wWood = 3 + Math.min(3, late * 0.3), wStone = 2.2,
+    wOil = Math.max(0.7, 2.2 - late * 0.18);
+  let r = Math.random() * (wWood + wStone + wOil);
+  if ((r -= wWood) < 0) return 'wood';
+  if ((r -= wStone) < 0) return 'stone';
+  return 'oil';
+}
+const dropAmount = (kind, base, n) => Math.max(1, Math.round(base * dropScale(n)
+  * (kind === 'wood' ? 1.35 : kind === 'oil' ? Math.max(0.45, 1 - Math.max(0, n - 5) * 0.06) : 1)));
+function dawnSalvage(n) { // n = night just survived; wood up, oil growth capped
+  return { wood: 12 + Math.floor((n - 1) * 2.6), stone: 6 + Math.floor((n - 1) * 1.5),
+    oil: 4 + Math.min(6, Math.floor((n - 1) * 0.55)) };
 }
 const nodeYield = type => NODE_TYPES[type].yield + Math.floor((S.night - 1) / 2);
 
@@ -109,7 +123,7 @@ const I18N = {
       keeper: { name: 'Keeper Training', card: 'Keeper',
         desc: 'Stronger flare, heal.\nInstant upgrade.' },
       expand: { name: 'Expand Plot', card: 'Expand',
-        desc: 'Add a build pad.\nClick open ground.', descMax: 'All 5 extra pads\nplaced. MAX' },
+        desc: 'Add a build pad.\nClick open ground.', descMax: 'All 10 extra pads\nplaced. MAX' },
     },
     lightDesc: 'Ring radius {r1} → {r2}\nRing burn {d1} → {d2}/s\nRepair +{h}',
     flareDesc: 'DMG {d1} → {d2}\nRange {r1} → {r2}{splash}\nHeal 40',
@@ -143,7 +157,7 @@ const I18N = {
     autoNightToastOn: '🔁 AUTO night ON — next night starts 5 s after dawn', autoNightToastOff: '🔁 AUTO night OFF',
     speedBtn: '⏩ Speed: {n}x (V)', speedToast: '⏩ Game speed {n}x',
     objAuto: '🔁 Next night in {s} s — gather / build / upgrade now!',
-    expandMax: '➕ Extra pads maxed (5/5)', padPlaced: '➕ New build pad placed! ({n}/5)',
+    expandMax: '➕ Extra pads maxed (10/10)', padPlaced: '➕ New build pad placed! ({n}/10)',
     padInvalid: 'Cannot place here — need open ground away from pads and nodes',
     objExpand: 'Move the pad preview to open ground, click to place — right-click / Esc cancels',
     selUpgrade: '⬆ Upgrade {cost}', recycle: '♻ Recycle {refund}',
@@ -152,6 +166,8 @@ const I18N = {
     selStatsBar: 'HP {a} → {b} · full repair', selStatsLamp: 'HP {hp}/{max} · DMG {a} → {b} · Range {r1} → {r2}',
     recycled: '♻ {name} recycled: {refund}',
     newCreature: '🌫️ New creature: {name}!',
+    raceNames: { fog: 'Fog Creatures', goblin: 'Goblins', orc: 'Orcs', ghost: 'Ghosts', wisp: 'Wisps' },
+    raceComing: '👹 Night {n} — {race} are coming!',
     monNames: { basic: 'Fogling', fast: 'Darter', brute: 'Brute', boss: 'The Fogmother',
       spitter: 'Spitter (ranged)', splitter: 'Splitter (splits!)', mini: 'Mini',
       shield: 'Shieldbearer (armor — light burns it)', healer: 'Fog Healer (heals allies)' },
@@ -204,7 +220,7 @@ const I18N = {
       keeper: { name: '守夜人訓練', card: '訓練',
         desc: '訊號彈更強並回復。\n立即升級。' },
       expand: { name: '增加物件格', card: '物件格',
-        desc: '新增建造點。\n點空地放置。', descMax: '已增加 5 格，\n達到上限。' },
+        desc: '新增建造點。\n點空地放置。', descMax: '已增加 10 格，\n達到上限。' },
     },
     lightDesc: '光圈半徑 {r1} → {r2}\n光圈燃燒 {d1} → {d2}/秒\n修理 +{h}',
     flareDesc: '傷害 {d1} → {d2}\n射程 {r1} → {r2}\n回復 40{splash}',
@@ -238,7 +254,7 @@ const I18N = {
     autoNightToastOn: '🔁 自動下一夜開啟 — 天亮後 5 秒自動入夜', autoNightToastOff: '🔁 自動下一夜關閉',
     speedBtn: '⏩ 速度：{n}x (V)', speedToast: '⏩ 遊戲速度 {n}x',
     objAuto: '🔁 {s} 秒後自動入夜 — 趕快採集／建造／升級！',
-    expandMax: '➕ 物件格已達上限（5/5）', padPlaced: '➕ 新建造點放好了！（{n}/5）',
+    expandMax: '➕ 物件格已達上限（10/10）', padPlaced: '➕ 新建造點放好了！（{n}/10）',
     padInvalid: '這裡不能放 — 需要遠離建造點與採集點的空地',
     objExpand: '把物件格預覽移到空地，點擊放置 — 右鍵 / Esc 取消',
     selUpgrade: '⬆ 升級 {cost}', recycle: '♻ 回收 {refund}',
@@ -247,6 +263,8 @@ const I18N = {
     selStatsBar: 'HP {a} → {b}・全修', selStatsLamp: 'HP {hp}/{max}・傷害 {a} → {b}・射程 {r1} → {r2}',
     recycled: '♻ 已回收{name}：{refund}',
     newCreature: '🌫️ 新怪物出現：{name}！',
+    raceNames: { fog: '霧怪', goblin: '哥布林', orc: '半獸人', ghost: '小幽靈', wisp: '鬼火' },
+    raceComing: '👹 第 {n} 夜 — {race}來了！',
     monNames: { basic: '霧怪', fast: '疾行霧怪', brute: '巨型霧怪', boss: '霧之母',
       spitter: '噴吐霧怪（遠程）', splitter: '分裂霧怪（會分裂！）', mini: '小霧怪',
       shield: '盾甲霧怪（裝甲怕燈光）', healer: '霧療者（治療同伴）' },
@@ -337,10 +355,15 @@ function initAudio() {
 }
 let activeTones = 0;
 const TONE_CAP = 24; // hard cap: night-5 turret/hit spam must never pile up audio nodes
-function tone(freq, dur, type = 'sine', vol = 0.16, slide = 0) {
+// Priority lanes (Jimmy: at 3x speed the cap ate everything). Spammy
+// shoot/hit (prio 0) may only use the first slots; die/hurt (1) more;
+// build/dawn/night/win (2) always get through. Throttles are real-time,
+// so faster game speed does not create more sounds per second.
+const TONE_LANE = [12, 19, TONE_CAP];
+function tone(freq, dur, type = 'sine', vol = 0.16, slide = 0, prio = 1) {
   if (!AC || S.muted) return;
   if (AC.state !== 'running') { ensureAudio(); return; } // drop, don't pile up
-  if (activeTones >= TONE_CAP) return;
+  if (activeTones >= TONE_LANE[prio]) return;
   const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
@@ -362,20 +385,20 @@ function toneThrottled(key, minMs, ...args) {
   lastToneAt[key] = now; tone(...args);
 }
 const sfx = {
-  shoot: () => toneThrottled('shoot', 55, 720, 0.14, 'triangle', 0.10, -420),
-  hit: () => toneThrottled('hit', 65, 190, 0.08, 'square', 0.05, -70),
-  die: () => toneThrottled('die', 70, 320, 0.28, 'sawtooth', 0.07, -240),
-  gather: () => { tone(520, 0.1, 'sine', 0.12); setTimeout(() => tone(780, 0.12, 'sine', 0.12), 70); },
-  build: () => { tone(160, 0.12, 'triangle', 0.18); setTimeout(() => tone(240, 0.14, 'triangle', 0.16), 80); },
-  hurt: () => toneThrottled('hurt', 140, 130, 0.2, 'sawtooth', 0.13, -50),
-  dawn: () => [392, 523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.4, 'sine', 0.13), i * 130)),
-  night: () => [330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.5, 'sine', 0.13), i * 180)),
-  denied: () => tone(140, 0.16, 'square', 0.08),
-  portal: () => toneThrottled('portal', 300, 180, 0.55, 'sine', 0.07, 320),
-  explosion: () => toneThrottled('explosion', 160, 90, 0.35, 'sawtooth', 0.10, -55),
-  upgrade: () => [659, 880, 1175].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'triangle', 0.12), i * 90)),
-  win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.55, 'triangle', 0.15), i * 160)),
-  lose: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.6, 'sine', 0.14), i * 220)),
+  shoot: () => toneThrottled('shoot', 80, 720, 0.16, 'triangle', 0.12, -420, 0),
+  hit: () => toneThrottled('hit', 90, 190, 0.10, 'square', 0.07, -70, 0),
+  die: () => toneThrottled('die', 80, 320, 0.3, 'sawtooth', 0.09, -240, 1),
+  gather: () => { tone(520, 0.12, 'sine', 0.14, 0, 2); setTimeout(() => tone(780, 0.14, 'sine', 0.14, 0, 2), 70); },
+  build: () => { tone(160, 0.14, 'triangle', 0.2, 0, 2); setTimeout(() => tone(240, 0.16, 'triangle', 0.18, 0, 2), 80); },
+  hurt: () => toneThrottled('hurt', 160, 130, 0.22, 'sawtooth', 0.15, -50, 1),
+  dawn: () => [392, 523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.45, 'sine', 0.15, 0, 2), i * 130)),
+  night: () => [330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.55, 'sine', 0.15, 0, 2), i * 180)),
+  denied: () => tone(140, 0.18, 'square', 0.1, 0, 2),
+  portal: () => toneThrottled('portal', 350, 180, 0.55, 'sine', 0.08, 320, 1),
+  explosion: () => toneThrottled('explosion', 180, 90, 0.4, 'sawtooth', 0.13, -55, 2),
+  upgrade: () => [659, 880, 1175].forEach((f, i) => setTimeout(() => tone(f, 0.32, 'triangle', 0.14, 0, 2), i * 90)),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.6, 'triangle', 0.17, 0, 2), i * 160)),
+  lose: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.65, 'sine', 0.16, 0, 2), i * 220)),
 };
 
 // ---------- renderer / scene (fixed light set, capped pixel ratio) ----------
@@ -747,7 +770,7 @@ function updateGhost(t) {
     ghostX = mouse.wx; ghostZ = mouse.wz;
     const rr = Math.hypot(ghostX, ghostZ);
     if (rr > ISLAND_R - 1.2) { ghostX *= (ISLAND_R - 1.2) / rr; ghostZ *= (ISLAND_R - 1.2) / rr; }
-    ghostValid = expandValidAt(ghostX, ghostZ) && canAfford(expandCost()) && S.extraPads < 5;
+    ghostValid = expandValidAt(ghostX, ghostZ) && canAfford(expandCost()) && S.extraPads < EXTRA_PAD_MAX;
     const mat = ghostValid ? ghostMats.ok : ghostMats.bad;
     ghostPadPreview.traverse(o => { if (o.isMesh) o.material = mat; });
     ghostPadPreview.position.set(ghostX, 0.04 + Math.sin(t * 4) * 0.04, ghostZ);
@@ -791,19 +814,55 @@ function cancelBuildMode() {
 }
 
 // ---------- monsters ----------
+// Race cycle (Jimmy): appearance changes every 5 nights, then repeats —
+// 1-5 fog, 6-10 goblin, 11-15 orc, 16-20 ghost, 21-25 wisp, 26-30 fog…
+// Stats/roles stay by type; only silhouette, palette and hover change.
+const RACES = ['fog', 'goblin', 'orc', 'ghost', 'wisp'];
+const raceOfNight = n => RACES[Math.floor(Math.max(0, n - 1) / 5) % RACES.length];
+const RACE_COLORS = {
+  goblin: [0x4d7c0f, 0x65a30d, 0x3f6212, 0x84cc16, 0x558b2f],
+  orc: [0x3f4a2a, 0x556b2f, 0x4a3b2a, 0x365314, 0x5b4a2f],
+  ghost: [0xdbeafe, 0xe0e7ff, 0xcffafe, 0xf1f5f9, 0xddd6fe],
+  wisp: [0x22d3ee, 0x38bdf8, 0x2dd4bf, 0x818cf8, 0x67e8f9],
+};
 const monsters = [];
 const monBodyGeo = new THREE.IcosahedronGeometry(0.85, 1);
 const monEyeGeo = new THREE.SphereGeometry(0.13, 8, 8);
 function spawnMonster(type, px, pz) {
   const def = MON[type];
+  const race = raceOfNight(S.night);
   const a = rand(0, Math.PI * 2), r = ISLAND_R + rand(3, 7);
-  const mat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.95, flatShading: true, transparent: true, opacity: 0.94, emissive: def.color, emissiveIntensity: 0.12 });
+  const palette = RACE_COLORS[race];
+  const bodyColor = palette ? palette[Math.floor(rand(0, palette.length))] : def.color;
+  const mat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.95, flatShading: true,
+    transparent: true, opacity: race === 'ghost' ? 0.55 : race === 'wisp' ? 0.85 : 0.94,
+    emissive: bodyColor, emissiveIntensity: race === 'wisp' ? 1.1 : race === 'ghost' ? 0.35 : 0.12 });
   const g = new THREE.Group();
-  const body = mesh(monBodyGeo, mat, 0, 0.95, 0, true); body.scale.set(1, 1.12, 1); g.add(body);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: def.eye });
-  const e1 = mesh(monEyeGeo, eyeMat, -0.3, 1.25, 0.72), e2 = mesh(monEyeGeo, eyeMat, 0.3, 1.25, 0.72);
+  const disposables = [mat];
+  // distinct silhouette per race (bodyScale kept for the squash animation)
+  let bodyGeo = monBodyGeo, bodyY = 0.95, bodyScale = [1, 1.12, 1], hover = 0;
+  if (race === 'goblin') { // hunched, narrow
+    bodyGeo = new THREE.SphereGeometry(0.82, 10, 8); disposables.push(bodyGeo);
+    bodyY = 0.85; bodyScale = [0.88, 1.0, 0.92];
+  } else if (race === 'orc') { // bulky barrel torso
+    bodyGeo = new THREE.CylinderGeometry(0.72, 0.98, 1.55, 8); disposables.push(bodyGeo);
+    bodyY = 0.95; bodyScale = [1.22, 1.05, 1.05];
+  } else if (race === 'ghost') { // tall sheet, floats
+    bodyGeo = new THREE.SphereGeometry(0.8, 12, 10); disposables.push(bodyGeo);
+    bodyY = 1.25; bodyScale = [0.92, 1.45, 0.92]; hover = 0.4;
+  } else if (race === 'wisp') { // small flame orb, floats high
+    bodyGeo = new THREE.SphereGeometry(0.62, 12, 10); disposables.push(bodyGeo);
+    bodyY = 1.35; bodyScale = [0.9, 1.15, 0.9]; hover = 0.65;
+  }
+  const body = mesh(bodyGeo, mat, 0, bodyY, 0, true);
+  body.scale.set(...bodyScale); g.add(body);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: race === 'ghost' ? 0x1e293b : def.eye });
+  disposables.push(eyeMat);
+  const eyeY = bodyY + 0.3, eyeX = race === 'orc' ? 0.36 : race === 'wisp' ? 0.22 : 0.3,
+    eyeZ = race === 'wisp' ? 0.52 : 0.72;
+  const e1 = mesh(monEyeGeo, eyeMat, -eyeX, eyeY, eyeZ), e2 = mesh(monEyeGeo, eyeMat, eyeX, eyeY, eyeZ);
+  if (race === 'wisp' || race === 'ghost') { e1.scale.setScalar(0.8); e2.scale.setScalar(0.8); }
   g.add(e1, e2);
-  const disposables = [mat, eyeMat];
   if (type === 'brute' || type === 'boss') {
     for (const s of [-1, 1]) { const hornGeo = new THREE.ConeGeometry(0.2, 0.95, 7); disposables.push(hornGeo);
       const horn = mesh(hornGeo, M.stone, s * 0.62, 1.95, 0, true);
@@ -847,11 +906,47 @@ function spawnMonster(type, px, pz) {
   } else if (type === 'fast') { // swept fins
     for (const sd of [-1, 1]) addPart(new THREE.ConeGeometry(0.2, 0.95, 6), mat, sd * 0.72, 1.25, -0.3, 0, sd * 1.15);
   }
+  // race features on top of the type features above
+  let flame = null;
+  if (race === 'goblin') { // long ears, pointy nose, arms + dagger, feet
+    for (const sd of [-1, 1]) {
+      const ear = addPart(new THREE.ConeGeometry(0.16, 0.95, 6), mat, sd * 0.85, 1.45, 0, 0, sd * 1.35);
+      ear.scale.z = 0.45;
+      addPart(new THREE.CylinderGeometry(0.11, 0.09, 0.85, 6), mat, sd * 0.78, 0.75, 0.15, 0.5, sd * 0.55);
+      addPart(new THREE.BoxGeometry(0.3, 0.14, 0.5), M.trunk, sd * 0.32, 0.07, 0.18);
+    }
+    addPart(new THREE.ConeGeometry(0.14, 0.55, 6), mat, 0, 1.05, 0.85, Math.PI / 2);
+    addPart(new THREE.ConeGeometry(0.07, 0.55, 5), M.stone, 1.05, 0.55, 0.45, 2.2);
+  } else if (race === 'orc') { // tusks, brow, shoulder pads, thick arms, belt
+    for (const sd of [-1, 1]) {
+      addPart(new THREE.ConeGeometry(0.11, 0.5, 6), M.white, sd * 0.34, 0.78, 0.78, -0.25);
+      addPart(new THREE.SphereGeometry(0.44, 9, 7), M.iron, sd * 1.0, 1.55, 0);
+      addPart(new THREE.CylinderGeometry(0.2, 0.16, 1.0, 7), mat, sd * 1.05, 0.85, 0.1, 0.3, sd * 0.35);
+    }
+    addPart(new THREE.BoxGeometry(0.95, 0.2, 0.25), M.dark, 0, 1.52, 0.68);
+    addPart(new THREE.CylinderGeometry(0.92, 0.98, 0.28, 8), M.trunk, 0, 0.45, 0);
+    addPart(new THREE.BoxGeometry(0.34, 0.3, 0.12), M.gold, 0, 0.45, 0.95);
+  } else if (race === 'ghost') { // wavy skirt, stub arms, open mouth
+    const skirt = addPart(new THREE.ConeGeometry(0.78, 1.15, 11, 1, true), mat, 0, 0.55, 0);
+    skirt.rotation.x = Math.PI;
+    for (let i = 0; i < 5; i++) { const ang = i / 5 * Math.PI * 2;
+      addPart(new THREE.ConeGeometry(0.16, 0.45, 6), mat,
+        Math.cos(ang) * 0.62, 0.12, Math.sin(ang) * 0.62, Math.PI); }
+    for (const sd of [-1, 1])
+      addPart(new THREE.ConeGeometry(0.17, 0.7, 7), mat, sd * 0.85, 1.15, 0.25, 0, sd * 1.9);
+    addPart(new THREE.SphereGeometry(0.14, 8, 8), M.dark, 0, 1.28, 0.7);
+  } else if (race === 'wisp') { // flame crown + trailing sparks, no body below
+    flame = addPart(new THREE.ConeGeometry(0.42, 1.15, 9), M.cyanGlow, 0, 2.25, 0);
+    addPart(new THREE.SphereGeometry(0.34, 10, 8), M.whiteGlow, 0, 1.35, 0.1);
+    for (let i = 0; i < 3; i++)
+      addPart(new THREE.SphereGeometry(0.2 - i * 0.045, 8, 7), M.cyanGlow,
+        (i - 1) * 0.28, 0.78 - i * 0.3, -0.15 - i * 0.12);
+  }
   g.scale.setScalar(def.scale * 0.15);
   g.position.set(px ?? Math.cos(a) * r, 0, pz ?? Math.sin(a) * r);
   scene.add(g);
   const sc = monsterScaling(S.night, type);
-  const m = { type, def, group: g, body, mat, hp: def.hp * sc.hpMul, maxHp: def.hp * sc.hpMul,
+  const m = { type, race, hover, bodyScale, flame, def, group: g, body, mat, hp: def.hp * sc.hpMul, maxHp: def.hp * sc.hpMul,
     dmg: def.dmg * sc.dmgMul, speed: def.speed * sc.speedMul, score: Math.round(def.score * sc.scoreMul),
     x: g.position.x, z: g.position.z, atkCd: 0, flash: 0, wob: rand(0, 6), dead: false, spawnT: 0.4, disposables, disposed: false,
     spitCd: rand(1.2, 2.2), healCd: 1.2 };
@@ -1551,7 +1646,7 @@ const scaleCost = (base, mul) => Object.fromEntries(
 const lhUpgradeCost = () => scaleCost(BUILD_DEFS[2].cost, Math.pow(1.45, S.lhLevel));
 const keeperUpgradeCost = () => scaleCost(BUILD_DEFS[3].cost, Math.pow(1.42, S.keeperLevel));
 const padUpgradeCost = (def, level) => scaleCost(def.cost, 1.3 * Math.pow(1.55, level - 1));
-function expandCost() { return scaleCost(BUILD_DEFS[4].cost, Math.pow(1.65, S.extraPads)); }
+function expandCost() { return scaleCost(BUILD_DEFS[4].cost, Math.pow(1.45, S.extraPads)); }
 function nextLightStats() {
   const L = S.lhLevel;
   return { r: Math.min(23, S.lightR + Math.max(0.25, 1.7 * Math.pow(0.82, L))),
@@ -1611,8 +1706,8 @@ function refreshHUD() {
     }
     if (def.id === 'expand') {
       cost = expandCost();
-      pips = S.extraPads >= 5 ? 'MAX 5/5' : `${S.extraPads}/5`;
-      desc = S.extraPads >= 5 ? L().build.expand.descMax : L().build.expand.desc;
+      pips = S.extraPads >= EXTRA_PAD_MAX ? `MAX ${EXTRA_PAD_MAX}/${EXTRA_PAD_MAX}` : `${S.extraPads}/${EXTRA_PAD_MAX}`;
+      desc = S.extraPads >= EXTRA_PAD_MAX ? L().build.expand.descMax : L().build.expand.desc;
     }
     if (def.id === 'barricade' || def.id === 'lamp') {
       const built = pads.filter(p => p.building && p.building.kind === (def.id === 'lamp' ? 'lamp' : 'barricade'));
@@ -1626,8 +1721,8 @@ function refreshHUD() {
       return `<span class="${ok ? 'have' : 'missing'}">${RES_META[k].icon} ${S.res[k]}/${v}${ok ? '' : ` (−${v - S.res[k]})`}</span>`;
     }).join('');
     if (b._lastCost !== costHtml) { b._lastCost = costHtml; b._costEl.innerHTML = costHtml; }
-    const afford = canAfford(cost) && !(def.id === 'expand' && S.extraPads >= 5);
-    b.disabled = def.id === 'expand' && S.extraPads >= 5; // only Expand caps (at +5)
+    const afford = canAfford(cost) && !(def.id === 'expand' && S.extraPads >= EXTRA_PAD_MAX);
+    b.disabled = def.id === 'expand' && S.extraPads >= EXTRA_PAD_MAX; // only Expand caps (at +10)
     b.classList.toggle('affordable', afford && !b.disabled);
     b.classList.toggle('unaffordable', !afford);
     b.classList.toggle('selected', S.buildMode === def.id);
@@ -1664,7 +1759,7 @@ function selectBuild(i) {
   const def = BUILD_DEFS[i];
   initAudio();
   if (def.id === 'lighthouse' || def.id === 'keeper') { applyUpgrade(def); return; }
-  if (def.id === 'expand' && S.extraPads >= 5) { sfx.denied(); toast(t('expandMax')); return; }
+  if (def.id === 'expand' && S.extraPads >= EXTRA_PAD_MAX) { sfx.denied(); toast(t('expandMax')); return; }
   S.buildMode = S.buildMode === def.id ? null : def.id; // re-click cancels
   tone(S.buildMode ? 720 : 440, 0.07, 'sine', 0.08);
   refreshHUD();
@@ -1731,7 +1826,7 @@ function tryBuildAtPad(pad) {
 // After placing: keep the ghost armed while still affordable (place several
 // in a row; right-click/Esc/re-click cancels). Upgrade or broke: deselect.
 function placeExpandPad() {
-  if (S.extraPads >= 5) { toast(t('expandMax')); cancelBuildMode(); return; }
+  if (S.extraPads >= EXTRA_PAD_MAX) { toast(t('expandMax')); cancelBuildMode(); return; }
   if (!expandValidAt(ghostX, ghostZ)) { toast(t('padInvalid')); sfx.denied(); return; }
   const cost = expandCost();
   if (!canAfford(cost)) { toast(t('needCost', { cost: costText(cost), missing: missingText(cost) })); sfx.denied(); return; }
@@ -1743,7 +1838,7 @@ function placeExpandPad() {
   spawnPixel('collect', pad.x, 1.8, pad.z, 4.2, { dur: 1.0 });
   spawnRing(pad.x, pad.z, 3.8, 0x7dd3fc, 0.8);
   toast(t('padPlaced', { n: S.extraPads }), 2.6);
-  if (S.extraPads >= 5 || !canAfford(expandCost())) cancelBuildMode();
+  if (S.extraPads >= EXTRA_PAD_MAX || !canAfford(expandCost())) cancelBuildMode();
   refreshHUD();
 }
 function afterBuild(result, shiftKey) {
@@ -1864,7 +1959,10 @@ function startNight() {
   const bi = S.spawnQueue.indexOf('boss');
   if (bi >= 0) { S.spawnQueue.splice(bi, 1); S.spawnQueue.splice(Math.floor(S.spawnQueue.length * 0.55), 0, 'boss'); }
   S.spawnT = 0.5;
-  sfx.night(); toast(S.night > 5 ? t('stronger', { n: S.night }) : t('nightComing', { n: S.night }), 3.2);
+  sfx.night();
+  toast((S.night - 1) % 5 === 0 && S.night > 1
+    ? t('raceComing', { n: S.night, race: L().raceNames[raceOfNight(S.night)] })
+    : S.night > 5 ? t('stronger', { n: S.night }) : t('nightComing', { n: S.night }), 3.4);
   spawnRing(0, 0, ISLAND_R * 0.9, 0x8b5cf6, 1.6); beamPulse = 1;
   refreshHUD();
 }
@@ -2118,13 +2216,13 @@ function damageMonster(m, dmg, source = 'flare') {
     disposeMonster(m);
     // resource drops keep the economy moving at night; label at the corpse
     // shows exactly what was granted (boss: three lines, brute: bigger chance)
-    const ds = dropScale(S.night);
     const drops = m.type === 'boss'
-      ? [['wood', Math.round(6 * ds)], ['stone', Math.round(4 * ds)], ['oil', Math.round(3 * ds)]]
+      ? [['wood', dropAmount('wood', 7, S.night)], ['stone', dropAmount('stone', 4, S.night)],
+         ['oil', dropAmount('oil', 3, S.night)]]
       : (m.type === 'brute' && Math.random() < 0.85)
-        ? [[['wood', 'stone', 'oil'][Math.floor(Math.random() * 3)], Math.round(4 * ds)]]
+        ? [[dropKind(S.night), 0]].map(([k]) => [k, dropAmount(k, 4, S.night)])
         : (Math.random() < 0.55)
-          ? [[['wood', 'stone', 'oil'][Math.floor(Math.random() * 3)], Math.round(3 * ds)]] : [];
+          ? [[dropKind(S.night), 0]].map(([k]) => [k, dropAmount(k, 3, S.night)]) : [];
     drops.forEach(([k, amount], i) => { gainRes(k, amount); spawnDropLabel(k, amount, m.x, m.z, i * 0.18, drops.length > 1 ? i : 1); });
     refreshHUD();
   }
@@ -2449,10 +2547,12 @@ function update(dt, simT, realDt = dt) { // simT: param must NOT be named t (sha
       if (S.mode !== 'playing') return; // lighthouse fell mid-loop
     }
     m.wob += dt * 5;
-    m.group.position.set(m.x, Math.abs(Math.sin(m.wob)) * 0.16, m.z);
+    m.group.position.set(m.x, (m.hover || 0) + Math.abs(Math.sin(m.wob)) * 0.16, m.z);
     m.group.rotation.y = Math.atan2(dx, dz);
-    const squash = 1 + Math.sin(m.wob) * 0.06;
-    m.body.scale.set(squash, 1.12 / squash, squash);
+    const squash = 1 + Math.sin(m.wob) * 0.06, bs = m.bodyScale || [1, 1.12, 1];
+    m.body.scale.set(bs[0] * squash, bs[1] / squash, bs[2] * squash);
+    if (m.flame) { const fl = 1 + Math.sin(m.wob * 3.1) * 0.22;
+      m.flame.scale.set(2 - fl, fl, 2 - fl); }
   }
   // prune dead occasionally
   if (monsters.length > 90) { for (let i = monsters.length - 1; i >= 0; i--) if (monsters[i].dead) monsters.splice(i, 1); }
@@ -2670,6 +2770,7 @@ window.__TIDE__ = { state: () => ({ mode: S.mode, phase: S.phase, night: S.night
   ghostX: Math.round(ghostX * 10) / 10, ghostZ: Math.round(ghostZ * 10) / 10,
   board: loadBoard().slice(0, 20).map(e => ({ n: e.n, d: e.d, t: e.t })),
   monsterTypes: monsters.filter(m => !m.dead).map(m => m.type),
+  race: raceOfNight(S.night), monsterRaces: monsters.filter(m => !m.dead).map(m => m.race),
   spitsActive: spits.filter(p => p.active).length,
   pixelClonesCached: Object.values(pixelCloneCache).reduce((a, v) => a + v.length, 0),
   activeTones, audioState: AC ? AC.state : 'none', crashed, res: { ...S.res },
