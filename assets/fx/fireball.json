@@ -1,0 +1,197 @@
+{
+ "frames": {
+  "fireball_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_1": {
+   "frame": {
+    "x": 82,
+    "y": 0,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_2": {
+   "frame": {
+    "x": 164,
+    "y": 0,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_3": {
+   "frame": {
+    "x": 246,
+    "y": 0,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_4": {
+   "frame": {
+    "x": 328,
+    "y": 0,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_5": {
+   "frame": {
+    "x": 410,
+    "y": 0,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_6": {
+   "frame": {
+    "x": 492,
+    "y": 0,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_7": {
+   "frame": {
+    "x": 574,
+    "y": 0,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_8": {
+   "frame": {
+    "x": 0,
+    "y": 34,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_9": {
+   "frame": {
+    "x": 82,
+    "y": 34,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_10": {
+   "frame": {
+    "x": 164,
+    "y": 34,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_11": {
+   "frame": {
+    "x": 246,
+    "y": 34,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_12": {
+   "frame": {
+    "x": 328,
+    "y": 34,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_13": {
+   "frame": {
+    "x": 410,
+    "y": 34,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_14": {
+   "frame": {
+    "x": 492,
+    "y": 34,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_15": {
+   "frame": {
+    "x": 574,
+    "y": 34,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_16": {
+   "frame": {
+    "x": 0,
+    "y": 68,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  },
+  "fireball_17": {
+   "frame": {
+    "x": 82,
+    "y": 68,
+    "w": 82,
+    "h": 34
+   },
+   "duration": 67
+  }
+ },
+ "meta": {
+  "app": "pixelfx (patch-gg/pixelfx), frames subsampled/resized for Tide Light Keeper",
+  "image": "fireball.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 656,
+   "h": 102
+  },
+  "scale": "1",
+  "pixelfx": {
+   "id": "fire/fireball",
+   "name": "Fireball",
+   "fps": 15.0,
+   "loop": true,
+   "frames": 18,
+   "frameSize": [
+    82,
+    34
+   ],
+   "pivot": [
+    67,
+    17
+   ],
+   "columns": 8,
+   "sourceFrames": 36,
+   "sourceFrameSize": [
+    136,
+    56
+   ]
+  }
+ }
+}

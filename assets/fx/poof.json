@@ -1,0 +1,260 @@
+{
+ "frames": {
+  "poof_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_1": {
+   "frame": {
+    "x": 67,
+    "y": 0,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_2": {
+   "frame": {
+    "x": 134,
+    "y": 0,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_3": {
+   "frame": {
+    "x": 201,
+    "y": 0,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_4": {
+   "frame": {
+    "x": 268,
+    "y": 0,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_5": {
+   "frame": {
+    "x": 335,
+    "y": 0,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_6": {
+   "frame": {
+    "x": 402,
+    "y": 0,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_7": {
+   "frame": {
+    "x": 469,
+    "y": 0,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_8": {
+   "frame": {
+    "x": 0,
+    "y": 55,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_9": {
+   "frame": {
+    "x": 67,
+    "y": 55,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_10": {
+   "frame": {
+    "x": 134,
+    "y": 55,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_11": {
+   "frame": {
+    "x": 201,
+    "y": 55,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_12": {
+   "frame": {
+    "x": 268,
+    "y": 55,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_13": {
+   "frame": {
+    "x": 335,
+    "y": 55,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_14": {
+   "frame": {
+    "x": 402,
+    "y": 55,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_15": {
+   "frame": {
+    "x": 469,
+    "y": 55,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_16": {
+   "frame": {
+    "x": 0,
+    "y": 110,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_17": {
+   "frame": {
+    "x": 67,
+    "y": 110,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_18": {
+   "frame": {
+    "x": 134,
+    "y": 110,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_19": {
+   "frame": {
+    "x": 201,
+    "y": 110,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_20": {
+   "frame": {
+    "x": 268,
+    "y": 110,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_21": {
+   "frame": {
+    "x": 335,
+    "y": 110,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_22": {
+   "frame": {
+    "x": 402,
+    "y": 110,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_23": {
+   "frame": {
+    "x": 469,
+    "y": 110,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  },
+  "poof_24": {
+   "frame": {
+    "x": 0,
+    "y": 165,
+    "w": 67,
+    "h": 55
+   },
+   "duration": 67
+  }
+ },
+ "meta": {
+  "app": "pixelfx (patch-gg/pixelfx), frames subsampled/resized for Tide Light Keeper",
+  "image": "poof.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 536,
+   "h": 220
+  },
+  "scale": "1",
+  "pixelfx": {
+   "id": "spawn/poof",
+   "name": "Poof",
+   "fps": 15.0,
+   "loop": false,
+   "frames": 25,
+   "frameSize": [
+    67,
+    55
+   ],
+   "pivot": [
+    34,
+    48
+   ],
+   "columns": 8,
+   "sourceFrames": 49,
+   "sourceFrameSize": [
+    112,
+    92
+   ]
+  }
+ }
+}

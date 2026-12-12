@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tide Light Keeper</title>
+<meta name="description" content="Gather by day, build by dusk, and keep the lighthouse burning through endless fog-bound nights.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%230b2038'/%3E%3Cpath d='M42 82 L47 34 h6 L58 82 Z' fill='%23f4e3b2'/%3E%3Ccircle cx='50' cy='27' r='10' fill='%23ffd166'/%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box} html,body{margin:0;height:100%;overflow:hidden;background:#071626;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC",sans-serif;color:#f7ead0}
+  #game{position:fixed;inset:0} canvas{display:block}
+  .hidden{display:none!important}
+  /* HUD */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+  #topbar{position:absolute;top:62px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(6,22,38,.78);border:1px solid rgba(255,209,102,.35);border-radius:999px;padding:8px 18px;backdrop-filter:blur(6px);white-space:nowrap}
+  #phase{font-weight:800;letter-spacing:.06em;color:#ffd166} #timer{font-variant-numeric:tabular-nums;opacity:.92}
+  .pill{background:rgba(6,22,38,.78);border:1px solid rgba(247,234,208,.22);border-radius:12px;padding:8px 12px;backdrop-filter:blur(6px)}
+  #resources{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;gap:8px;font-weight:700}
+  #resRow{display:flex;gap:8px}
+  .res{display:flex;align-items:center;gap:8px;padding:9px 14px 9px 11px;border-width:2px;position:relative;min-width:132px}
+  .res .ric{font-size:26px;line-height:1}
+  .res .rlabel{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+  .res b{display:block;font-size:27px;line-height:1.05;color:#ffd166;font-variant-numeric:tabular-nums}
+  .res.wood{border-color:rgba(217,160,91,.75)} .res.stone{border-color:rgba(203,213,225,.65)} .res.oil{border-color:rgba(125,211,252,.75)}
+  .res.oil b{color:#7dd3fc} .res.stone b{color:#e2e8f0}
+  @keyframes resPulse{0%{transform:scale(1)}35%{transform:scale(1.13)}100%{transform:scale(1)}}
+  @keyframes resShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+  .res.pulse{animation:resPulse .45s ease} .res.shake{animation:resShake .3s ease}
+  #weaponPill{align-self:flex-start;display:flex;gap:14px;align-items:center;padding:7px 14px;font-size:15px;border-color:rgba(255,209,102,.55)}
+  #weaponPill b{color:#ffd166;font-size:17px} #weaponPill .wsep{opacity:.4}
+  #floaters{position:absolute;top:12px;left:12px;width:460px;height:150px;overflow:visible;pointer-events:none}
+  .floater{position:absolute;font-size:23px;font-weight:900;text-shadow:0 2px 8px #000,0 0 14px rgba(0,0,0,.6);animation:floatUp 1.35s ease-out forwards;white-space:nowrap}
+  .floater.gain{color:#7CFC9A} .floater.spend{color:#ff7b7b}
+  @keyframes floatUp{0%{opacity:0;transform:translateY(10px) scale(.85)}18%{opacity:1;transform:translateY(0) scale(1.12)}100%{opacity:0;transform:translateY(-52px) scale(1)}}
+  #gatherPrompt{position:absolute;bottom:204px;z-index:6;left:50%;transform:translateX(-50%);background:rgba(6,22,38,.88);border:2px solid rgba(255,209,102,.7);border-radius:999px;padding:9px 20px;font-size:17px;font-weight:800;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  #gatherPrompt b{color:#ffd166}
+  #vitals{position:absolute;top:14px;right:14px;width:230px}
+  .barlabel{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.05em;text-transform:uppercase;opacity:.95;margin:2px 0 4px}
+  .bar{height:10px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;margin-bottom:8px}
+  .fill{height:100%;border-radius:999px;transition:width .18s ease}
+  #lhFill{background:linear-gradient(90deg,#ff9f43,#ffd166)} #plFill{background:linear-gradient(90deg,#2dd4bf,#a7f3d0)}
+  #objective{position:absolute;top:112px;left:50%;transform:translateX(-50%);font-size:15px;text-shadow:0 2px 10px #000;white-space:nowrap}
+  #toast{position:absolute;top:140px;left:50%;transform:translateX(-50%);font-size:20px;font-weight:800;color:#ffd166;text-shadow:0 2px 14px #000;opacity:0;transition:opacity .3s;white-space:nowrap}
+  #bossWrap{position:absolute;top:172px;left:50%;transform:translateX(-50%);width:min(520px,70vw);text-align:center}
+  #bossFill{background:linear-gradient(90deg,#a855f7,#f472b6)}
+  #buildbar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:7px;pointer-events:auto}
+  .build{width:132px;text-align:left;cursor:pointer;color:#f7ead0;background:rgba(6,22,38,.82);border:1px solid rgba(247,234,208,.25);border-radius:11px;padding:7px 9px;font:inherit;font-size:13px;line-height:1.25}
+  .build:hover{border-color:#ffd166} .build.selected{border-color:#ffd166;box-shadow:0 0 0 2px rgba(255,209,102,.45),0 8px 24px rgba(0,0,0,.35)}
+  .build.affordable{border-color:rgba(124,252,154,.75);box-shadow:0 0 14px rgba(124,252,154,.22)}
+  .build.unaffordable{opacity:.78} .build.unaffordable .name{opacity:.75}
+  .build:disabled{opacity:.45;cursor:not-allowed} .build .key{display:inline-block;background:#ffd166;color:#12263a;border-radius:5px;padding:0 5px;font-weight:900;margin-right:4px;font-size:12px}
+  .build .name{font-weight:800;font-size:13.5px} .build .cost{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:800;margin-top:3px}
+  .build .cost .have{color:#7CFC9A} .build .cost .missing{color:#ff7b7b}
+  .build .pips{display:block;color:#ffd166;letter-spacing:2px;font-size:11px;margin-top:1px;min-height:13px}
+  .build .desc{display:block;font-size:10px;opacity:.68;margin-top:1px;line-height:1.25}
+  #actions{position:absolute;right:12px;bottom:10px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+  #actions .btn{padding:8px 16px;font-size:14px}
+  .btn{cursor:pointer;font:inherit;font-weight:800;color:#12263a;background:linear-gradient(180deg,#ffe3a3,#ffd166);border:0;border-radius:999px;padding:12px 22px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  .btn:hover{filter:brightness(1.06)} .btn.secondary{background:rgba(6,22,38,.86);color:#f7ead0;border:1px solid rgba(247,234,208,.35)}
+  #hint{position:absolute;left:12px;bottom:112px;font-size:11.5px;line-height:1.45;opacity:.9;text-shadow:0 1px 8px #000}
+  #gatherWrap{position:absolute;bottom:150px;z-index:6;left:50%;transform:translateX(-50%);width:240px;text-align:center;font-size:13px;font-weight:700;text-shadow:0 1px 8px #000}
+  #gatherFill{background:#ffd166} #fps{position:absolute;right:16px;top:112px;font-size:12px;opacity:.75}
+  /* Screens */
+  .screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 38%,rgba(7,22,38,.18),rgba(4,14,26,.78) 78%);padding:24px}
+  .card{max-width:720px;width:100%;text-align:center;background:rgba(6,22,38,.82);border:1px solid rgba(255,209,102,.4);border-radius:24px;padding:34px 40px;backdrop-filter:blur(8px);box-shadow:0 24px 70px rgba(0,0,0,.5)}
+  h1{margin:0;font-size:clamp(38px,6vw,64px);letter-spacing:.02em;color:#ffe3a3;text-shadow:0 4px 30px rgba(255,170,40,.35)}
+  .subtitle{margin:6px 0 4px;font-size:20px;letter-spacing:.35em;color:#9fd8e8}
+  .tagline{opacity:.92;line-height:1.6;margin:14px auto 22px;max-width:560px}
+  .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .big{font-size:19px;padding:15px 38px}
+  #howto{text-align:left;line-height:1.65;margin:20px auto 4px;max-width:600px;background:rgba(255,255,255,.05);border-radius:14px;padding:16px 20px}
+  #howto b{color:#ffd166} kbd{background:#1d3a55;border:1px solid #3d5a76;border-bottom-width:3px;border-radius:6px;padding:0 7px;font-family:inherit;font-weight:700}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:440px;margin:20px auto}
+  .stat{background:rgba(255,255,255,.06);border-radius:12px;padding:12px}.stat b{display:block;font-size:26px;color:#ffd166}.stat span{font-size:12px;text-transform:uppercase;letter-spacing:.07em;opacity:.8}
+  #langBtn{position:fixed;top:14px;right:258px;z-index:30;cursor:pointer;font:inherit;font-size:13px;font-weight:800;color:#f7ead0;background:rgba(6,22,38,.86);border:1px solid rgba(255,209,102,.55);border-radius:999px;padding:7px 13px;backdrop-filter:blur(6px)}
+  #langBtn:hover{border-color:#ffd166}
+  @media (max-width:1100px){#langBtn{right:14px;top:118px}.build{width:112px;padding:6px 7px}#hint{display:none}#vitals{width:180px}#topbar{top:150px}#objective{top:200px;font-size:13px}#toast{top:228px}.res{min-width:108px}.res b{font-size:22px}.res .ric{font-size:21px}#weaponPill{font-size:13px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<button id="langBtn" type="button" title="Language">🌐 EN</button>
+
+<div id="hud" class="hidden">
+  <div id="resources">
+    <div id="resRow">
+      <div class="pill res wood" id="resWood"><span class="ric">🪵</span><span><span class="rlabel" id="lblWood">Wood</span><b id="rWood">0</b></span></div>
+      <div class="pill res stone" id="resStone"><span class="ric">🪨</span><span><span class="rlabel" id="lblStone">Stone</span><b id="rStone">0</b></span></div>
+      <div class="pill res oil" id="resOil"><span class="ric">🛢️</span><span><span class="rlabel" id="lblOil">Oil</span><b id="rOil">0</b></span></div>
+    </div>
+    <div class="pill" id="weaponPill"><span>🔥 <span id="lblFlare">Flare</span> <b id="wLevel">Lv.0</b> · DMG <b id="wDmg">24</b> · <span id="lblRange">Range</span> <b id="wRange">13.0</b></span><span class="wsep">|</span><span>🔦 <span id="lblLight">Light</span> <b id="lhLevel">Lv.0</b></span></div>
+  </div>
+  <div id="floaters"></div>
+  <div id="gatherPrompt" class="hidden"></div>
+  <div id="topbar"><span id="phase">DAY 1</span><span id="timer">1:10</span><span id="waveInfo"></span></div>
+  <div id="vitals" class="pill">
+    <div class="barlabel"><span id="lblLighthouse">🏮 Lighthouse</span><span id="lhHp">300</span></div>
+    <div class="bar"><div class="fill" id="lhFill" style="width:100%"></div></div>
+    <div class="barlabel"><span id="lblKeeper">🧑 Keeper</span><span id="plHp">100</span></div>
+    <div class="bar" style="margin-bottom:0"><div class="fill" id="plFill" style="width:100%"></div></div>
+  </div>
+  <div id="objective"></div><div id="toast"></div>
+  <div id="bossWrap" class="hidden"><div class="barlabel"><span id="lblBoss">🌫️ The Fogmother</span><span id="bossHp"></span></div><div class="bar"><div class="fill" id="bossFill" style="width:100%"></div></div></div>
+  <div id="fps"></div>
+  <div id="gatherWrap" class="hidden"><div id="gatherLabel"></div><div class="bar"><div class="fill" id="gatherFill" style="width:0%"></div></div></div>
+  <div id="hint"><kbd>WASD</kbd> move · <kbd>Mouse</kbd> aim · <kbd>Click</kbd>/<kbd>Space</kbd> flare<br><kbd>E</kbd> gather / build at pad · <kbd>1–4</kbd> build · <kbd>N</kbd> start night<br><kbd>P</kbd> pause · <kbd>M</kbd> mute · wheel zoom</div>
+  <div id="buildbar"></div>
+  <div id="actions">
+    <button class="btn" id="startNightBtn">🌙 Start Night (N)</button>
+    <button class="btn secondary" id="autoFireBtn">🎯 Auto-fire: ON (F)</button>
+    <button class="btn secondary" id="autoNightBtn">🔁 AUTO night: OFF (G)</button>
+    <button class="btn secondary" id="pauseBtn">⏸ Pause</button>
+    <button class="btn secondary" id="muteBtn">🔊 Sound</button>
+  </div>
+</div>
+
+<div class="screen" id="titleScreen">
+  <div class="card">
+    <h1 id="gameTitle">TIDE LIGHT KEEPER</h1>
+    <div class="subtitle" id="gameSubtitle"></div>
+    <p class="tagline" id="tagline">Gather by day. Build by dusk. When the fog comes in from the sea, your lighthouse light is the only safe ground on the island.<br><b>Survive endless nights — how long can you hold the light?</b></p>
+    <div class="row">
+      <button class="btn big" id="playBtn">▶&nbsp; Play</button>
+      <button class="btn secondary big" id="howBtn">How to Play</button>
+    </div>
+    <div id="howto" class="hidden">
+      <b>☀️ Day:</b> walk to driftwood, rocks and oil barrels and press <kbd>E</kbd> to gather. Spend resources on the build bar (<kbd>1</kbd>–<kbd>4</kbd>), then click a glowing build pad — or stand by it and press <kbd>E</kbd>.<br>
+      <b>🏗️ Build:</b> barricades block the fog-creatures, oil lamps shoot on their own, and lighthouse upgrades widen the light that slows and burns them.<br>
+      <b>🌙 Night:</b> aim with the mouse, fire flares with <kbd>Click</kbd> or <kbd>Space</kbd>. If the lighthouse falls, the island goes dark.<br>
+      <b>⌨️ Keys:</b> <kbd>WASD</kbd> move · <kbd>N</kbd> start night early · <kbd>P</kbd>/<kbd>Esc</kbd> pause · <kbd>M</kbd> mute · <kbd>R</kbd> restart after the run ends.
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="pauseScreen">
+  <div class="card"><h1 style="font-size:42px" id="pauseTitle">Paused</h1><p class="tagline" id="pauseText">The fog waits for no one — well, except now.</p>
+  <div class="row"><button class="btn big" id="resumeBtn">▶ Resume</button><button class="btn secondary big" id="restartBtn1">↻ Restart Run</button></div></div>
+</div>
+
+<div class="screen hidden" id="endScreen">
+  <div class="card"><h1 id="endTitle" style="font-size:48px">Dawn Breaks</h1><p class="tagline" id="endText"></p>
+  <div class="stats">
+    <div class="stat"><b id="stScore">0</b><span id="stScoreLbl">Score</span></div>
+    <div class="stat"><b id="stNights">0</b><span id="stNightsLbl">Nights survived</span></div>
+    <div class="stat"><b id="stBest">0</b><span id="stBestLbl">Best nights</span></div>
+    <div class="stat"><b id="stKills">0</b><span id="stKillsLbl">Creatures banished</span></div>
+    <div class="stat"><b id="stBuilt">0</b><span id="stBuiltLbl">Buildings built</span></div>
+  </div>
+  <div class="row"><button class="btn big" id="againBtn">↻ Play Again (R)</button></div></div>
+</div>
+
+<div class="screen hidden" id="crashScreen" style="z-index:50">
+  <div class="card"><h1 id="crashTitle" style="font-size:42px">The light flickered out</h1>
+  <p class="tagline" id="crashText">Something went wrong and the game froze. Reload to restart the run.</p>
+  <div class="row"><button class="btn big" id="crashReloadBtn">↻ Reload</button></div>
+  <div id="crashDetail" style="margin-top:16px;font-size:11px;opacity:.6;word-break:break-word"></div></div>
+</div>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

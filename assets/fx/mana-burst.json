@@ -1,0 +1,206 @@
+{
+ "frames": {
+  "mana-burst_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_1": {
+   "frame": {
+    "x": 104,
+    "y": 0,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_2": {
+   "frame": {
+    "x": 208,
+    "y": 0,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_3": {
+   "frame": {
+    "x": 312,
+    "y": 0,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_4": {
+   "frame": {
+    "x": 416,
+    "y": 0,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_5": {
+   "frame": {
+    "x": 520,
+    "y": 0,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_6": {
+   "frame": {
+    "x": 624,
+    "y": 0,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_7": {
+   "frame": {
+    "x": 728,
+    "y": 0,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_8": {
+   "frame": {
+    "x": 0,
+    "y": 75,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_9": {
+   "frame": {
+    "x": 104,
+    "y": 75,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_10": {
+   "frame": {
+    "x": 208,
+    "y": 75,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_11": {
+   "frame": {
+    "x": 312,
+    "y": 75,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_12": {
+   "frame": {
+    "x": 416,
+    "y": 75,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_13": {
+   "frame": {
+    "x": 520,
+    "y": 75,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_14": {
+   "frame": {
+    "x": 624,
+    "y": 75,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_15": {
+   "frame": {
+    "x": 728,
+    "y": 75,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_16": {
+   "frame": {
+    "x": 0,
+    "y": 150,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_17": {
+   "frame": {
+    "x": 104,
+    "y": 150,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  },
+  "mana-burst_18": {
+   "frame": {
+    "x": 208,
+    "y": 150,
+    "w": 104,
+    "h": 75
+   },
+   "duration": 100
+  }
+ },
+ "meta": {
+  "app": "pixelfx (patch-gg/pixelfx), frames subsampled/resized for Tide Light Keeper",
+  "image": "mana-burst.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 832,
+   "h": 225
+  },
+  "scale": "1",
+  "pixelfx": {
+   "id": "arcane/mana-burst",
+   "name": "Mana burst",
+   "fps": 10.0,
+   "loop": false,
+   "frames": 19,
+   "frameSize": [
+    104,
+    75
+   ],
+   "pivot": [
+    52,
+    62
+   ],
+   "columns": 8,
+   "sourceFrames": 55,
+   "sourceFrameSize": [
+    208,
+    150
+   ]
+  }
+ }
+}

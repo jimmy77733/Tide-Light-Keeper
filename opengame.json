@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opengame.io/schema/opengame.json",
+  "title": "Tide Light Keeper",
+  "tagline": "auto",
+  "description": "Gather by day, build by dusk, and keep the lighthouse burning through endless fog-bound nights. A base-building defence game: barricades, oil-lamp turrets and a light that slows and burns the creatures of the fog.",
+  "genre": "auto",
+  "kind": "game",
+  "controls": "auto",
+  "players": "auto"
+}

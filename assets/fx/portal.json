@@ -1,0 +1,251 @@
+{
+ "frames": {
+  "portal_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_1": {
+   "frame": {
+    "x": 76,
+    "y": 0,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_2": {
+   "frame": {
+    "x": 152,
+    "y": 0,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_3": {
+   "frame": {
+    "x": 228,
+    "y": 0,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_4": {
+   "frame": {
+    "x": 304,
+    "y": 0,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_5": {
+   "frame": {
+    "x": 380,
+    "y": 0,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_6": {
+   "frame": {
+    "x": 456,
+    "y": 0,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_7": {
+   "frame": {
+    "x": 532,
+    "y": 0,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_8": {
+   "frame": {
+    "x": 0,
+    "y": 58,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_9": {
+   "frame": {
+    "x": 76,
+    "y": 58,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_10": {
+   "frame": {
+    "x": 152,
+    "y": 58,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_11": {
+   "frame": {
+    "x": 228,
+    "y": 58,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_12": {
+   "frame": {
+    "x": 304,
+    "y": 58,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_13": {
+   "frame": {
+    "x": 380,
+    "y": 58,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_14": {
+   "frame": {
+    "x": 456,
+    "y": 58,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_15": {
+   "frame": {
+    "x": 532,
+    "y": 58,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_16": {
+   "frame": {
+    "x": 0,
+    "y": 116,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_17": {
+   "frame": {
+    "x": 76,
+    "y": 116,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_18": {
+   "frame": {
+    "x": 152,
+    "y": 116,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_19": {
+   "frame": {
+    "x": 228,
+    "y": 116,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_20": {
+   "frame": {
+    "x": 304,
+    "y": 116,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_21": {
+   "frame": {
+    "x": 380,
+    "y": 116,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_22": {
+   "frame": {
+    "x": 456,
+    "y": 116,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  },
+  "portal_23": {
+   "frame": {
+    "x": 532,
+    "y": 116,
+    "w": 76,
+    "h": 58
+   },
+   "duration": 100
+  }
+ },
+ "meta": {
+  "app": "pixelfx (patch-gg/pixelfx), frames subsampled/resized for Tide Light Keeper",
+  "image": "portal.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 608,
+   "h": 174
+  },
+  "scale": "1",
+  "pixelfx": {
+   "id": "arcane/portal",
+   "name": "Portal",
+   "fps": 10.0,
+   "loop": true,
+   "frames": 24,
+   "frameSize": [
+    76,
+    58
+   ],
+   "pivot": [
+    38,
+    53
+   ],
+   "columns": 8,
+   "sourceFrames": 72,
+   "sourceFrameSize": [
+    152,
+    116
+   ]
+  }
+ }
+}

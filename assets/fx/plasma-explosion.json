@@ -1,0 +1,278 @@
+{
+ "frames": {
+  "plasma-explosion_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_1": {
+   "frame": {
+    "x": 101,
+    "y": 0,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_2": {
+   "frame": {
+    "x": 202,
+    "y": 0,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_3": {
+   "frame": {
+    "x": 303,
+    "y": 0,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_4": {
+   "frame": {
+    "x": 404,
+    "y": 0,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_5": {
+   "frame": {
+    "x": 505,
+    "y": 0,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_6": {
+   "frame": {
+    "x": 606,
+    "y": 0,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_7": {
+   "frame": {
+    "x": 707,
+    "y": 0,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_8": {
+   "frame": {
+    "x": 0,
+    "y": 90,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_9": {
+   "frame": {
+    "x": 101,
+    "y": 90,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_10": {
+   "frame": {
+    "x": 202,
+    "y": 90,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_11": {
+   "frame": {
+    "x": 303,
+    "y": 90,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_12": {
+   "frame": {
+    "x": 404,
+    "y": 90,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_13": {
+   "frame": {
+    "x": 505,
+    "y": 90,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_14": {
+   "frame": {
+    "x": 606,
+    "y": 90,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_15": {
+   "frame": {
+    "x": 707,
+    "y": 90,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_16": {
+   "frame": {
+    "x": 0,
+    "y": 180,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_17": {
+   "frame": {
+    "x": 101,
+    "y": 180,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_18": {
+   "frame": {
+    "x": 202,
+    "y": 180,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_19": {
+   "frame": {
+    "x": 303,
+    "y": 180,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_20": {
+   "frame": {
+    "x": 404,
+    "y": 180,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_21": {
+   "frame": {
+    "x": 505,
+    "y": 180,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_22": {
+   "frame": {
+    "x": 606,
+    "y": 180,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_23": {
+   "frame": {
+    "x": 707,
+    "y": 180,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_24": {
+   "frame": {
+    "x": 0,
+    "y": 270,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_25": {
+   "frame": {
+    "x": 101,
+    "y": 270,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  },
+  "plasma-explosion_26": {
+   "frame": {
+    "x": 202,
+    "y": 270,
+    "w": 101,
+    "h": 90
+   },
+   "duration": 67
+  }
+ },
+ "meta": {
+  "app": "pixelfx (patch-gg/pixelfx), frames subsampled/resized for Tide Light Keeper",
+  "image": "plasma-explosion.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 808,
+   "h": 360
+  },
+  "scale": "1",
+  "pixelfx": {
+   "id": "explosions/plasma-explosion",
+   "name": "Plasma explosion",
+   "fps": 15.0,
+   "loop": false,
+   "frames": 27,
+   "frameSize": [
+    101,
+    90
+   ],
+   "pivot": [
+    50,
+    45
+   ],
+   "columns": 8,
+   "sourceFrames": 52,
+   "sourceFrameSize": [
+    224,
+    200
+   ]
+  }
+ }
+}

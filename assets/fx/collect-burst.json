@@ -1,0 +1,233 @@
+{
+ "frames": {
+  "collect-burst_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_1": {
+   "frame": {
+    "x": 67,
+    "y": 0,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_2": {
+   "frame": {
+    "x": 134,
+    "y": 0,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_3": {
+   "frame": {
+    "x": 201,
+    "y": 0,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_4": {
+   "frame": {
+    "x": 268,
+    "y": 0,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_5": {
+   "frame": {
+    "x": 335,
+    "y": 0,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_6": {
+   "frame": {
+    "x": 402,
+    "y": 0,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_7": {
+   "frame": {
+    "x": 469,
+    "y": 0,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_8": {
+   "frame": {
+    "x": 0,
+    "y": 65,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_9": {
+   "frame": {
+    "x": 67,
+    "y": 65,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_10": {
+   "frame": {
+    "x": 134,
+    "y": 65,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_11": {
+   "frame": {
+    "x": 201,
+    "y": 65,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_12": {
+   "frame": {
+    "x": 268,
+    "y": 65,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_13": {
+   "frame": {
+    "x": 335,
+    "y": 65,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_14": {
+   "frame": {
+    "x": 402,
+    "y": 65,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_15": {
+   "frame": {
+    "x": 469,
+    "y": 65,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_16": {
+   "frame": {
+    "x": 0,
+    "y": 130,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_17": {
+   "frame": {
+    "x": 67,
+    "y": 130,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_18": {
+   "frame": {
+    "x": 134,
+    "y": 130,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_19": {
+   "frame": {
+    "x": 201,
+    "y": 130,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_20": {
+   "frame": {
+    "x": 268,
+    "y": 130,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  },
+  "collect-burst_21": {
+   "frame": {
+    "x": 335,
+    "y": 130,
+    "w": 67,
+    "h": 65
+   },
+   "duration": 67
+  }
+ },
+ "meta": {
+  "app": "pixelfx (patch-gg/pixelfx), frames subsampled/resized for Tide Light Keeper",
+  "image": "collect-burst.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 536,
+   "h": 195
+  },
+  "scale": "1",
+  "pixelfx": {
+   "id": "pickups/collect-burst",
+   "name": "Collect burst",
+   "fps": 15.0,
+   "loop": false,
+   "frames": 22,
+   "frameSize": [
+    67,
+    65
+   ],
+   "pivot": [
+    34,
+    56
+   ],
+   "columns": 8,
+   "sourceFrames": 42,
+   "sourceFrameSize": [
+    112,
+    108
+   ]
+  }
+ }
+}

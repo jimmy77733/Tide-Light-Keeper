@@ -1,0 +1,179 @@
+{
+ "frames": {
+  "hit-spark_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_1": {
+   "frame": {
+    "x": 82,
+    "y": 0,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_2": {
+   "frame": {
+    "x": 164,
+    "y": 0,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_3": {
+   "frame": {
+    "x": 246,
+    "y": 0,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_4": {
+   "frame": {
+    "x": 328,
+    "y": 0,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_5": {
+   "frame": {
+    "x": 410,
+    "y": 0,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_6": {
+   "frame": {
+    "x": 492,
+    "y": 0,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_7": {
+   "frame": {
+    "x": 574,
+    "y": 0,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_8": {
+   "frame": {
+    "x": 0,
+    "y": 48,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_9": {
+   "frame": {
+    "x": 82,
+    "y": 48,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_10": {
+   "frame": {
+    "x": 164,
+    "y": 48,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_11": {
+   "frame": {
+    "x": 246,
+    "y": 48,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_12": {
+   "frame": {
+    "x": 328,
+    "y": 48,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_13": {
+   "frame": {
+    "x": 410,
+    "y": 48,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_14": {
+   "frame": {
+    "x": 492,
+    "y": 48,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  },
+  "hit-spark_15": {
+   "frame": {
+    "x": 574,
+    "y": 48,
+    "w": 82,
+    "h": 48
+   },
+   "duration": 33
+  }
+ },
+ "meta": {
+  "app": "pixelfx (patch-gg/pixelfx), frames subsampled/resized for Tide Light Keeper",
+  "image": "hit-spark.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 656,
+   "h": 96
+  },
+  "scale": "1",
+  "pixelfx": {
+   "id": "impacts/hit-spark",
+   "name": "Hit spark",
+   "fps": 30.0,
+   "loop": false,
+   "frames": 16,
+   "frameSize": [
+    82,
+    48
+   ],
+   "pivot": [
+    26,
+    38
+   ],
+   "columns": 8,
+   "sourceFrames": 16,
+   "sourceFrameSize": [
+    136,
+    80
+   ]
+  }
+ }
+}
